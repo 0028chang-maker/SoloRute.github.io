@@ -1460,37 +1460,82 @@
             return arr[Math.floor(Math.random() * arr.length)];
         }
 
-        function buildStepForCategory(catName, sido, sigungu, dong, areaData) {
+        function findNearestPark(lat, lng) {
+            if (!SEOUL_PARKS || SEOUL_PARKS.length === 0) return null;
+            let best = SEOUL_PARKS[0];
+            let bestDist = Infinity;
+            SEOUL_PARKS.forEach(p => {
+                if (!p.lat || !p.lng) return;
+                const d = calcWalkMetrics(lat, lng, p.lat, p.lng).meters;
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = p;
+                }
+            });
+            return best;
+        }
+
+        function findNearestEvent(lat, lng) {
+            if (!SEOUL_EVENTS || SEOUL_EVENTS.length === 0) return null;
+            const active = SEOUL_EVENTS.filter(ev => getEventStatusInfo(ev).sortRank < 3 && ev.lat && ev.lng);
+            const pool = active.length > 0 ? active : SEOUL_EVENTS.filter(ev => ev.lat && ev.lng);
+            if (pool.length === 0) return SEOUL_EVENTS[0];
+            let best = pool[0];
+            let bestDist = Infinity;
+            pool.forEach(ev => {
+                const d = calcWalkMetrics(lat, lng, ev.lat, ev.lng).meters;
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = ev;
+                }
+            });
+            return best;
+        }
+
+        function buildStepForCategory(catName, sido, sigungu, dong, areaData, anchorHint = null) {
             if (catName === "산책") {
-                const parks = SEOUL_PARKS.filter(p => p.gu === sigungu);
-                const park = pickRandomFromArray(parks);
-                const item = park ? {
+                let parks = SEOUL_PARKS.filter(p => p.gu === sigungu);
+                let park = null;
+                if (parks.length > 0 && anchorHint) {
+                    const nearby = parks.filter(p => calcWalkMetrics(anchorHint.lat, anchorHint.lng, p.lat, p.lng).meters <= 1000);
+                    park = nearby.length > 0 ? pickRandomFromArray(nearby) : parks.slice().sort((a, b) =>
+                        calcWalkMetrics(anchorHint.lat, anchorHint.lng, a.lat, a.lng).meters -
+                        calcWalkMetrics(anchorHint.lat, anchorHint.lng, b.lat, b.lng).meters
+                    )[0];
+                } else if (parks.length > 0) {
+                    park = pickRandomFromArray(parks);
+                } else if (anchorHint) {
+                    park = findNearestPark(anchorHint.lat, anchorHint.lng);
+                } else {
+                    park = pickRandomFromArray(SEOUL_PARKS);
+                }
+                const item = {
                     name: park.name,
-                    mapQuery: `${sigungu} ${park.name}`,
+                    mapQuery: `${park.gu || sigungu} ${park.name}`,
                     coords: (park.lat && park.lng) ? { lat: park.lat, lng: park.lng } : null,
                     time: "50분",
                     img: park.img || areaData.walk.img,
-                    desc: park.desc || `${sigungu}의 대표적인 도심 속 공원 산책 코스입니다.`,
+                    desc: park.desc || `${park.gu || sigungu}의 대표적인 도심 속 공원 산책 코스입니다.`,
                     tip: park.tel ? `문의: ${park.tel}. 편한 운동화를 신고 여유롭게 걸어보세요.` : "편한 운동화를 신고 여유롭게 산책해 보세요.",
-                    address: park.addr || `${sido} ${sigungu} ${dong}`,
+                    address: park.addr || `${sido} ${park.gu || sigungu}`,
                     theme: "공원/산책"
-                } : areaData.walk;
+                };
                 return { colorIdx: 0, catKey: "산책", cat: "산책/공원", icon: "fa-person-walking-luggage", color: "text-emerald-500", bg: "bg-emerald-50", item };
             }
 
             if (catName === "혼밥") {
                 const foods = SEOUL_FOODS.filter(f => f.gu === sigungu);
-                const food = pickRandomFromArray(foods);
-                const item = food ? {
+                const food = pickRandomFromArray(foods.length > 0 ? foods : SEOUL_FOODS);
+                const item = {
                     name: food.name,
-                    mapQuery: `${food.name} ${sigungu}`,
+                    mapQuery: `${food.name} ${food.gu || sigungu}`,
                     time: "50분",
                     img: areaData.food.img,
-                    desc: `${sigungu}에서 영업 중인 실제 음식점(${food.cat})입니다. 혼자서도 편안하게 식사를 즐겨보세요.`,
+                    desc: `${food.gu || sigungu}에서 영업 중인 실제 음식점(${food.cat})입니다. 혼자서도 편안하게 식사를 즐겨보세요.`,
                     tip: food.tel ? `전화: ${food.tel}. 영업시간 확인 후 방문하시면 좋습니다.` : "피크타임(12~13시)을 살짝 피해 방문하면 더욱 여유롭습니다.",
                     address: food.addr,
                     theme: food.cat || "음식점"
-                } : areaData.food;
+                };
                 return { colorIdx: 1, catKey: "혼밥", cat: `혼밥 (${item.theme || "맛집"})`, icon: "fa-utensils", color: "text-amber-500", bg: "bg-amber-50", item };
             }
 
@@ -1503,26 +1548,30 @@
                     if (districtEventPool.length > 0) {
                         const topSlice = districtEventPool.slice(0, Math.min(5, districtEventPool.length));
                         chosenEvent = pickRandomFromArray(topSlice);
+                    } else if (anchorHint) {
+                        chosenEvent = findNearestEvent(anchorHint.lat, anchorHint.lng);
+                    } else {
+                        chosenEvent = findNearestEvent(37.5665, 126.9780);
                     }
                 }
-                const item = chosenEvent ? buildEventCourseItem(chosenEvent, sido, sigungu) : areaData.activity["문화"];
-                const catLabel = item.eventMeta ? `서울 문화행사 (${item.eventMeta.code || item.theme})` : "문화체험";
+                const item = buildEventCourseItem(chosenEvent, sido, chosenEvent.gu || sigungu);
+                const catLabel = `서울 문화행사 (${item.eventMeta.code || item.theme})`;
                 return { colorIdx: 2, catKey: "문화체험", cat: catLabel, icon: "fa-masks-theater", color: "text-indigo-500", bg: "bg-indigo-50", item };
             }
 
             // "카페"
             const cafes = SEOUL_CAFES.filter(c => c.gu === sigungu);
-            const cafe = pickRandomFromArray(cafes);
-            const item = cafe ? {
+            const cafe = pickRandomFromArray(cafes.length > 0 ? cafes : SEOUL_CAFES);
+            const item = {
                 name: cafe.name,
-                mapQuery: `${cafe.name} ${sigungu}`,
+                mapQuery: `${cafe.name} ${cafe.gu || sigungu}`,
                 time: "60분",
                 img: areaData.cafe.img,
-                desc: `${sigungu}에서 영업 중인 실제 카페(${cafe.cat})입니다. 커피와 디저트를 즐기며 여유를 만끽하세요.`,
+                desc: `${cafe.gu || sigungu}에서 영업 중인 실제 카페(${cafe.cat})입니다. 커피와 디저트를 즐기며 여유를 만끽하세요.`,
                 tip: cafe.tel ? `전화: ${cafe.tel}. 창가나 구석 자리에서 독서하기 좋습니다.` : "창가 자리에 앉아 오늘 하루를 정리해 보세요.",
                 address: cafe.addr,
                 theme: cafe.cat || "카페"
-            } : areaData.cafe;
+            };
             return { colorIdx: 3, catKey: "카페", cat: `카페 (${item.theme || "디저트"})`, icon: "fa-mug-hot", color: "text-rose-500", bg: "bg-rose-50", item };
         }
 
@@ -1540,7 +1589,26 @@
             document.getElementById('course-title-display').innerText = `${sigungu} ${dong} 나홀로 추천 코스`;
 
             const areaData = generateDynamicCourse(sido, sigungu, dong);
-            currentSteps = orderToUse.map(catName => buildStepForCategory(catName, sido, sigungu, dong, areaData));
+
+            // Pick anchor coordinate first (pinned event -> district event -> district park) so parks & events stay <= 1km apart
+            let anchorHint = null;
+            if (pinnedSeoulEvent && pinnedSeoulEvent.lat && pinnedSeoulEvent.lng) {
+                anchorHint = { lat: pinnedSeoulEvent.lat, lng: pinnedSeoulEvent.lng };
+            } else if (orderToUse.includes('문화체험')) {
+                const evs = getDistrictEvents(sigungu, "전체");
+                if (evs.length > 0 && evs[0].lat && evs[0].lng) {
+                    anchorHint = { lat: evs[0].lat, lng: evs[0].lng };
+                }
+            }
+            if (!anchorHint) {
+                const parks = SEOUL_PARKS.filter(p => p.gu === sigungu && p.lat && p.lng);
+                if (parks.length > 0) {
+                    const p = pickRandomFromArray(parks);
+                    anchorHint = { lat: p.lat, lng: p.lng };
+                }
+            }
+
+            currentSteps = orderToUse.map(catName => buildStepForCategory(catName, sido, sigungu, dong, areaData, anchorHint));
 
             resolvedSpotMeta = new Array(currentSteps.length).fill(null);
             routedLegs = [];
@@ -1902,38 +1970,28 @@
                 }, options || {});
             });
 
-            // Stage 1: Resolve anchor coordinate (Pinned Seoul Event -> Step 1 preset/search -> Dong center)
+            // Stage 1: Resolve anchor coordinate (Event -> Park -> Step 1 -> Dong center)
             const eventStep = currentSteps.find(s => s.item.eventMeta && s.item.coords);
+            const parkStep = currentSteps.find(s => s.catKey === '산책' && s.item.coords);
             const step1 = currentSteps[0];
             let anchorCoords = null;
 
-            if (!SPECIFIC_COURSES[dong] && eventStep) {
+            if (eventStep) {
                 anchorCoords = { ...eventStep.item.coords };
+            } else if (parkStep) {
+                anchorCoords = { ...parkStep.item.coords };
             } else {
                 anchorCoords = step1.item.coords ? { ...step1.item.coords } : await geocodeDongCenter();
             }
             if (token !== mapRenderToken) return;
 
-            if (!step1.item.coords && !(!SPECIFIC_COURSES[dong] && eventStep) && anchorCoords) {
-                const anchorPlace = await keywordSearchPromise(step1.item.mapQuery || `${sigungu} ${cleanDong}`, {
-                    location: new window.kakao.maps.LatLng(anchorCoords.lat, anchorCoords.lng),
-                    radius: 1000,
-                    sort: window.kakao.maps.services.SortBy.ACCURACY
-                });
-                if (token !== mapRenderToken) return;
-                if (anchorPlace) {
-                    anchorCoords = { lat: parseFloat(anchorPlace.y), lng: parseFloat(anchorPlace.x) };
-                }
-            }
-
-            // Stage 2: Search all 4 steps within radius 1000m (exact coords for real Seoul events)
+            // Stage 2: Resolve all steps within 550m radius of anchorCoords so total walking distance <= 2km
             const resolveStepLocation = async (stepObj, idx) => {
-                if (stepObj.item.eventMeta && stepObj.item.coords) {
-                    const ev = stepObj.item.eventMeta;
+                if (stepObj.item.coords) {
                     return {
                         lat: stepObj.item.coords.lat,
                         lng: stepObj.item.coords.lng,
-                        placeName: ev.place || stepObj.item.name,
+                        placeName: (stepObj.item.eventMeta && stepObj.item.eventMeta.place) ? stepObj.item.eventMeta.place : stepObj.item.name,
                         roadAddress: stepObj.item.address,
                         placeUrl: ""
                     };
@@ -1946,14 +2004,23 @@
                     const anchorLatLng = new window.kakao.maps.LatLng(anchorCoords.lat, anchorCoords.lng);
                     top = await keywordSearchPromise(query, {
                         location: anchorLatLng,
-                        radius: 1000,
+                        radius: 550,
                         sort: window.kakao.maps.services.SortBy.ACCURACY
                     });
                     if (!top) {
-                        top = await keywordSearchPromise(query, {
+                        const fallbackQuery = stepObj.catKey === '혼밥' ? `${sigungu} 맛집` : (stepObj.catKey === '카페' ? `${sigungu} 카페` : `${sigungu} ${cleanDong}`);
+                        top = await keywordSearchPromise(fallbackQuery, {
                             location: anchorLatLng,
-                            radius: 2000,
-                            sort: window.kakao.maps.services.SortBy.ACCURACY
+                            radius: 550,
+                            sort: window.kakao.maps.services.SortBy.DISTANCE
+                        });
+                    }
+                    if (!top) {
+                        const fallbackQuery2 = stepObj.catKey === '혼밥' ? `맛집` : (stepObj.catKey === '카페' ? `카페` : cleanDong);
+                        top = await keywordSearchPromise(fallbackQuery2, {
+                            location: anchorLatLng,
+                            radius: 900,
+                            sort: window.kakao.maps.services.SortBy.DISTANCE
                         });
                     }
                 } else {
