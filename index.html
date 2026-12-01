@@ -161,7 +161,12 @@
                 </div>
             </div>
 
-            <div class="flex items-center space-x-2 sm:space-x-4">
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <button onclick="openEventsModal()" class="px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition flex items-center space-x-1.5 border border-indigo-200/70">
+                    <i class="fa-solid fa-masks-theater text-indigo-500"></i>
+                    <span class="hidden sm:inline">서울</span> 축제·행사
+                    <span id="events-total-count" class="bg-indigo-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span>
+                </button>
                 <button onclick="openRouletteModal()" class="px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-xl transition flex items-center space-x-1.5 border border-amber-200/60">
                     <i class="fa-solid fa-dice text-amber-500"></i>
                     <span class="hidden xs:inline">랜덤</span> 코스 뽑기
@@ -219,15 +224,8 @@
                         </button>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <div class="relative">
-                            <select id="sido-select" onchange="updateSigungu()" class="w-full appearance-none bg-slate-50 border border-slate-200 text-slate-800 py-3 px-4 pr-10 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-sage-500 focus:bg-white transition cursor-pointer text-sm">
-                                <!-- Options injected by JS -->
-                            </select>
-                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
-                                <i class="fa-solid fa-chevron-down text-xs"></i>
-                            </div>
-                        </div>
+                    <input type="hidden" id="sido-select" value="서울특별시">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div class="relative">
                             <select id="sigungu-select" onchange="updateDong()" class="w-full appearance-none bg-slate-50 border border-slate-200 text-slate-800 py-3 px-4 pr-10 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-sage-500 focus:bg-white transition cursor-pointer text-sm">
                                 <!-- Options injected by JS -->
@@ -237,7 +235,7 @@
                             </div>
                         </div>
                         <div class="relative">
-                            <select id="dong-select" onchange="filterCourses()" class="w-full appearance-none bg-slate-50 border border-slate-200 text-slate-800 py-3 px-4 pr-10 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-sage-500 focus:bg-white transition cursor-pointer text-sm">
+                            <select id="dong-select" onchange="onDongSelectChange()" class="w-full appearance-none bg-slate-50 border border-slate-200 text-slate-800 py-3 px-4 pr-10 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-sage-500 focus:bg-white transition cursor-pointer text-sm">
                                 <!-- Options injected by JS -->
                             </select>
                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
@@ -268,6 +266,10 @@
                         <button onclick="setTheme('힐링')" data-theme="힐링" class="theme-btn flex-1 min-w-[100px] whitespace-nowrap px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 transition flex items-center justify-center space-x-1.5">
                             <i class="fa-solid fa-spa text-emerald-400"></i>
                             <span>힐링 중심</span>
+                        </button>
+                        <button onclick="setTheme('축제')" data-theme="축제" class="theme-btn flex-1 min-w-[100px] whitespace-nowrap px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 transition flex items-center justify-center space-x-1.5">
+                            <i class="fa-solid fa-calendar-check text-purple-500"></i>
+                            <span>축제 · 행사</span>
                         </button>
                     </div>
                 </div>
@@ -487,6 +489,28 @@
                     <span id="modal-theme" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded">테마</span>
                 </div>
                 <p id="modal-desc" class="text-xs sm:text-sm text-slate-600 mb-4 leading-relaxed">장소 상세 설명이 들어갑니다.</p>
+
+                <!-- Event Schedule Info Box (shown for Seoul Cultural Events) -->
+                <div id="modal-event-schedule-box" class="hidden bg-indigo-50/70 border border-indigo-200/70 rounded-xl p-3.5 mb-4 space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="font-bold text-indigo-900 flex items-center gap-1.5">
+                            <i class="fa-regular fa-calendar-days text-indigo-500"></i> 행사 일정 및 이용 안내
+                        </span>
+                        <span id="modal-event-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">진행 중</span>
+                    </div>
+                    <div class="text-slate-700 flex items-start gap-2">
+                        <span class="font-semibold text-indigo-800 shrink-0">기간/날짜:</span>
+                        <span id="modal-event-period">-</span>
+                    </div>
+                    <div class="text-slate-700 flex items-start gap-2">
+                        <span class="font-semibold text-indigo-800 shrink-0">시간/요일:</span>
+                        <span id="modal-event-time">-</span>
+                    </div>
+                    <div class="text-slate-700 flex items-start gap-2">
+                        <span class="font-semibold text-indigo-800 shrink-0">요금/대상:</span>
+                        <span id="modal-event-fee">-</span>
+                    </div>
+                </div>
                 
                 <div class="bg-amber-50/70 border border-amber-200/60 rounded-xl p-3.5 mb-5">
                     <div class="text-xs font-bold text-amber-800 mb-1 flex items-center">
@@ -506,7 +530,10 @@
                     </div>
                 </div>
 
-                <div class="flex gap-2">
+                <div class="flex flex-wrap gap-2">
+                    <a id="modal-event-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden flex-1 py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white font-bold rounded-xl text-xs text-center transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> 행사 상세
+                    </a>
                     <a id="modal-map-kakao" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-slate-900 font-bold rounded-xl text-xs text-center transition flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-map"></i> 카카오맵 보기
                     </a>
@@ -574,6 +601,52 @@
         </div>
     </div>
 
+    <!-- Seoul Cultural Events & Festivals Browser Modal -->
+    <div id="events-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl max-h-[88vh] flex flex-col">
+            <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-masks-theater text-indigo-500"></i>
+                        <span>서울시 축제 · 문화행사 모아보기</span>
+                    </h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">원하는 행사나 축제를 선택하면 해당 장소 주변으로 1~4코스 동선을 자동 구성합니다.</p>
+                </div>
+                <button onclick="closeModal('events-modal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Filters -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-4">
+                <select id="events-filter-gu" onchange="renderEventsModalList()" class="sm:col-span-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                    <option value="전체">서울 전체 자치구</option>
+                </select>
+                <select id="events-filter-cat" onchange="renderEventsModalList()" class="sm:col-span-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                    <option value="전체">전체 분야</option>
+                    <option value="축제">축제</option>
+                    <option value="전시">전시/미술</option>
+                    <option value="공연">공연/콘서트/클래식</option>
+                    <option value="체험">교육/체험</option>
+                </select>
+                <select id="events-filter-fee" onchange="renderEventsModalList()" class="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                    <option value="전체">전체 요금</option>
+                    <option value="무료">무료만</option>
+                </select>
+                <input id="events-filter-query" type="text" oninput="renderEventsModalList()" placeholder="행사명, 장소 검색..." class="sm:col-span-4 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] text-slate-500 mb-2 px-1">
+                <span id="events-modal-count">0개의 행사</span>
+                <span>진행 중 · 예정 일정 순 정렬</span>
+            </div>
+
+            <div id="events-list-container" class="overflow-y-auto flex-grow space-y-3 pr-1">
+                <!-- Event cards injected dynamically -->
+            </div>
+        </div>
+    </div>
+
 
     <!-- JavaScript Data and Logic -->
     <script>
@@ -588,7 +661,7 @@
         const KAKAO_MAP_APP_KEY = "14b4fc6f63e1b308b640b0cc6fedf547";
         const KAKAO_KEY_STORAGE_NAME = "solo_route_kakao_js_key";
 
-        // Regional Data (Full 25 Districts of Seoul & Major Gyeonggi)
+        // Regional Data (Seoul Only - Full 25 Districts)
         const REGION_DATA = {
             "서울특별시": {
                 "종로구": ["삼청동", "가회동", "혜화동", "익선동", "서촌(통인동)", "부암동", "인사동", "평창동"],
@@ -616,13 +689,6 @@
                 "강남구": ["신사동(가로수길)", "압구정동", "청담동", "삼성동", "역삼동", "논현동", "대치동"],
                 "송파구": ["잠실동(송리단길)", "방이동(올림픽공원)", "석촌동", "문정동", "가락동"],
                 "강동구": ["천호동", "성내동(강풀만화거리)", "암사동", "고덕동", "명일동"]
-            },
-            "경기도": {
-                "수원시 팔달구": ["행궁동", "남수동", "화서동", "인계동"],
-                "수원시 영통구": ["광교동", "망포동", "영통동"],
-                "성남시 분당구": ["정자동", "백현동", "삼평동(판교)", "서현동"],
-                "고양시 일산동구": ["정발산동", "백석동", "장항동", "마두동"],
-                "용인시 수지구": ["고기동", "죽전동", "풍덕천동"]
             }
         };
 
@@ -825,11 +891,15 @@
         }
 
         // Application State
+        const SEOUL_EVENTS = [{"title":"앰비규어스댄스컴퍼니 [세 개의 심장]","code":"무용","gu":"서초구","place":"한전아트센터","date":"2027-02-12~2027-02-28","time":"금요일 19:30, 토·일요일 15:00","start":1802358000000,"end":1803740400000,"lat":37.485605,"lng":127.028079,"free":"유료","fee":"R 90,000원 / S 70,000원 /  A 50,000원","target":"초등학생 이상 관람가","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=1db4377bc0b24023b4d72b619619b7e5\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160198\u0026menuNo=200008","org":"https://www.instagram.com/amdaco/"},{"title":"[도암 키즈 아카데미] 2027 DOAM WINTER KIDS ART CAMP: 겨울을 바라보는 세 가지 시선","code":"교육/체험","gu":"종로구","place":"도암갤러리내 아카데미실","date":"2027-01-09~2027-01-23","time":"10:30~12:00 (총 3회, 단회차 신청가능, 90분 수업)","start":1799420400000,"end":1800630000000,"lat":37.606033,"lng":126.969043,"free":"유료","fee":"회당 35,000원","target":"초등학교 1~6학년(초등학교 입학 예정자 제외)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=63916726906c488cbe08ad40791e8ba8\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160281\u0026menuNo=200011","org":"https://doam.me/Academy_Program_Information/?q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9\u0026bmode=view\u0026idx=175399418\u0026t=board"},{"title":"2026 제야의 종 타종행사","code":"축제-시민화합","gu":"종로구","place":"서울 보신각 일대","date":"2026-12-31~2027-01-01","time":"2026.12.31.(목) 23:15 ~ 2027.1.1.(금) 00:25","start":1798642800000,"end":1798729200000,"lat":37.569767,"lng":126.983678,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=442637f3af7f4a608175c804e05ada61\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160382\u0026menuNo=200010","org":"https://www.winta.co.kr/program-festivals#festival-3"},{"title":"귀를 기울이면 필름 콘서트","code":"클래식","gu":"송파구","place":"롯데콘서트홀","date":"2026-12-30~2026-12-31","time":"12.30.(수) 19:00 / 12.31.(목) 14:00, 19:00","start":1798556400000,"end":1798642800000,"lat":37.513752,"lng":127.104447,"free":"유료","fee":"R석 165,000원 / S석 143,000원 / A석 110,000원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=ec2dc46c23404497a55e4e7e8f884546\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160302\u0026menuNo=200008","org":"https://whisperoftheheart-filmconcert.com/kr/"},{"title":"연말 콘서트 [제니스 크리스마스]","code":"콘서트","gu":"강서구","place":"강서아트리움 아리홀","date":"2026-12-26~2026-12-26","time":"15:30","start":1798210800000,"end":1798210800000,"lat":37.537543,"lng":126.837642,"free":"유료","fee":"*일반예매 40,000원 *할인정보(홈페이지 참고)","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=82e85949a4e24c15bfc9647f7712c63c\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160306\u0026menuNo=200008","org":"https://nol.yanolja.com/ticket/products/26015280"},{"title":"2026 송년음악회 [One Voice, One Dream]","code":"국악","gu":"서초구","place":"국립국악원 예악당","date":"2026-12-26~2026-12-26","time":"1회차 14:00 / 2회차 19:00","start":1798210800000,"end":1798210800000,"lat":37.477719,"lng":127.009818,"free":"유료","fee":"S석 50,000원 / A석 30,000원 / B석 20,000원","target":"7세 이상 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=2b86984386c6445cb144e13f1b5e8532\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160099\u0026menuNo=200008","org":"http://worldpansori.com/?wHuLfc4e"},{"title":"2026 카즈미 타테이시 트리오 내한공연-크리스마스, 재즈를 만나다-(서울)","code":"콘서트","gu":"강동구","place":"강동아트센터 대극장 한강","date":"2026-12-24~2026-12-24","time":"19:30","start":1798038000000,"end":1798038000000,"lat":37.55122,"lng":127.157343,"free":"유료","fee":"VIP석 88,000원 / R석 77,000원 / S석 66,000원 / A석 55,000원","target":"성인, 청소년","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=401a984b98ff4af8a57122219ee0d591\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158770\u0026menuNo=200008","org":"https://tickets.interpark.com/goods/26010350"},{"title":"명가월륜: 만월","code":"무용","gu":"중구","place":"서울남산국악당 크라운해태홀","date":"2026-12-24~2026-12-24","time":"목요일 16:00, 19:00","start":1798038000000,"end":1798038000000,"lat":37.55835,"lng":126.994022,"free":"유료","fee":"R석 70,000원 S석 50,000원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=436a083f154f467595e7b8a69d92b9c2\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160312\u0026menuNo=200008","org":"https://sgdance.imweb.me/Community_Notice/?q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9\u0026bmode=view\u0026idx=175867672\u0026t=board"},{"title":"첩첩산맥 : 소리의 지형도","code":"국악","gu":"서초구","place":"국립국악원 우면당","date":"2026-12-22~2026-12-23","time":"12. 22.(화), 23(수) 19:30 (2회공연)","start":1797865200000,"end":1797951600000,"lat":37.477719,"lng":127.009818,"free":"유료","fee":"S석 30,000원  A석 20,000원  (학생·예술인·장애인 50% 할인)","target":"초등학생이상","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=4458fc8328b74881bb85181edbc22957\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160305\u0026menuNo=200008","org":"https://nol.yanolja.com/ticket/products/26016679"},{"title":"2026 카즈미 타테이시 트리오 내한공연-지브리, 재즈를 만나다-(서울)","code":"콘서트","gu":"영등포구","place":"영등포아트홀","date":"2026-12-22~2026-12-22","time":"19:30","start":1797865200000,"end":1797865200000,"lat":37.526009,"lng":126.900109,"free":"유료","fee":"VIP석 88,000원 / R석 77,000원 / S석 66,000원","target":"성인, 청소년","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=ae89ba10b5c64459b3e2fe3942048f84\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158691\u0026menuNo=200008","org":"https://tickets.interpark.com/goods/26010060"},{"title":"[서초문화재단] 2026서리풀 어울림 콘서트 [바이올리니스트 김지선의 Dia:logue-graph]","code":"클래식","gu":"서초구","place":"반포심산아트홀","date":"2026-12-22~2026-12-22","time":"화 19:30","start":1797865200000,"end":1797865200000,"lat":37.499044,"lng":126.991654,"free":"무료","fee":null,"target":"초등학생 이상 관람가능","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=3cebf2bf4be847429ff8faac5d1ecf43\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159930\u0026menuNo=200008","org":"https://www.seochocf.or.kr/site/main/seocho/show/view?show_idx=1020"},{"title":"기미르 개인전 [변온 비늘 근처] 한반도 토종\u0026해양 파충류 세밀화","code":"전시/미술","gu":"종로구","place":"갤러리 딜라이트 1층","date":"2026-12-21~2026-12-29","time":"12:00~20:00","start":1797778800000,"end":1798470000000,"lat":37.594621,"lng":126.964724,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=add819e95c874a0ea517f2d016c61e49\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160108\u0026menuNo=200009","org":"https://m.blog.naver.com/mir_gallery/224448254555"},{"title":"[서울시립과학관] 과학교양 진로 북토크: 과학 공학과 애니메이션을 연결하다","code":"교육/체험","gu":"노원구","place":"서울시립과학관 3층 스타홀","date":"2026-12-20~2026-12-20","time":"15:00","start":1797692400000,"end":1797692400000,"lat":37.641994,"lng":127.077437,"free":"무료","fee":null,"target":"이공계 진학을 꿈꾸는 청소년 및 과학을 좋아하는 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=378fa6143c1242c1979f56ee5194729f\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160153\u0026menuNo=200011","org":"https://science.seoul.go.kr/sciEdu/talk/read?menuId=73\u0026progMstId=2418"},{"title":"[강동문화재단] 이자람 판소리 갈라 시리즈 [바탕]","code":"국악","gu":"강동구","place":"강동아트센터 대극장 한강","date":"2026-12-19~2026-12-19","time":"17:00","start":1797606000000,"end":1797606000000,"lat":37.55122,"lng":127.157343,"free":"유료","fee":"R석 60,000원 / S석 50,000원 / A석 40,000원","target":"8세 이상 관람가 (2019년생 이상)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=b620018f973c4ef4bf2aa54bdf5eced3\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159950\u0026menuNo=200008","org":"https://www.gdfac.or.kr/product/ko/performance/258496"},{"title":"[백범김구기념관] 중학생 진로(학예사) 체험프로그램 [나도 박물관 사람!]","code":"교육/체험","gu":"용산구","place":"백범김구기념관 교육장 및 수장고 ","date":"2026-12-19~2026-12-19","time":"토요일 10:00~11:30, 14:00~15:30 ","start":1797606000000,"end":1797606000000,"lat":37.544278,"lng":126.959253,"free":"무료","fee":"무료","target":"청소년(역사에 관심있고 박물관, 기념관 관련 진로에 관심있는 중학생)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=c1eec31fac6646c6921d9e46af11265d\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160301\u0026menuNo=200011","org":"https://www.kimkoomuseum.org/inf/inf_1_view.asp?BoardDiv=Notice\u0026Idx=5302"},{"title":"[꿈의숲아트센터] 2026 꿈의숲 시즌콘서트 : Winter Blossom_신인류","code":"콘서트","gu":"강북구","place":"북서울꿈의숲아트센터 퍼포먼스홀","date":"2026-12-19~2026-12-19","time":"17:00","start":1797606000000,"end":1797606000000,"lat":37.620254,"lng":127.044325,"free":"유료","fee":"전석 66,000원","target":"7세 이상 관람 가능 (2019년 포함 이전 출생자)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=4e8ee42ee3794743909752142536763f\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160240\u0026menuNo=200008","org":"https://www.sejongpac.or.kr/dfac/dfacPerformance/dfacPerformance/performTicket.do?performIdx=37781\u0026menuNo=1200007"},{"title":"[서울시청] 서울광장 스케이트장","code":"축제-관광/체육","gu":"중구","place":"서울광장","date":"2026-12-18~2027-02-09","time":"10:00~21:30 (금,토 ~24:30)","start":1797519600000,"end":1802098800000,"lat":37.565334,"lng":126.977698,"free":"유료","fee":"이용료 1,000원 (스케이트화·안전장비 대여 포함)","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=98f0315408c241689dfbb255edf1569b\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159961\u0026menuNo=200010","org":"-"},{"title":"[마포문화재단] 2026 M 송년발레 [호두까기 인형]","code":"무용","gu":"마포구","place":"마포아트센터 아트홀맥","date":"2026-12-18~2026-12-20","time":"금 19:30, 토-일 13:00, 17:00","start":1797519600000,"end":1797692400000,"lat":37.549873,"lng":126.945587,"free":"유료","fee":" R석 77,000원, S석 55,000원","target":" 48개월 이상 관람가능","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=6bd07604dae743ea89abf6589d4d7e9d\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160329\u0026menuNo=200008","org":"https://www.mfac.or.kr/performance/whole_view.jsp?sc_b_category=17\u0026sc_b_code=BOARD_1207683401\u0026pk_seq=2705\u0026page=1"},{"title":"[서울도서관] 12월 작가힙톡(Hip-Talk) - (희정) 어떻게 떠나고, 어떻게 기억될 것인가","code":"교육/체험","gu":"중구","place":"서울도서관 1층 생각마루","date":"2026-12-18~2026-12-18","time":"19:00~20:30","start":1797519600000,"end":1797519600000,"lat":37.566317,"lng":126.977829,"free":"무료","fee":null,"target":"서울도서관 회원","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=9781faed8c93410ea4a8f3ce40467fec\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160364\u0026menuNo=200011","org":"https://lib.seoul.go.kr/lecture/applyDetail/7642"},{"title":"[서울시립미술관 서소문본관] 송수련컬렉션 기증기획전 《관조―추상》","code":"전시/미술","gu":"중구","place":"서울시립미술관 서소문본관 2층 가나아트컬렉션 전시실/상설 전시실","date":"2026-12-17~2027-03-21","time":"화-목 10:00~20:00 / 금 10:00~21:00 *상세 시간은 홈페이지 참고","start":1797433200000,"end":1805554800000,"lat":37.564106,"lng":126.973699,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=3c0b3d61185f47a98c1a0efb4adcdf47\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160274\u0026menuNo=200009","org":"https://sema.seoul.go.kr/kr/whatson/exhibition/detail?exNo=1607616"},{"title":"힙합 뮤지컬 [킬링 맥벌스]","code":"뮤지컬/오페라","gu":"종로구","place":"소극장 공유 (창경궁로 303)","date":"2026-12-17~2027-01-03","time":"평일 20:00, 토요일 15:00/18:00, 일요일 16:00 *크리스마스 당일 15:00/18:00","start":1797433200000,"end":1798902000000,"lat":37.587601,"lng":127.003206,"free":"유료","fee":"평일 20,000원 / 주말 30,000원 / 외 각종 할인 있음.","target":"만 12세 이상 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=90a8f805c54847ef9d5e88f6eeeefc2e\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160195\u0026menuNo=200008","org":"https://nol.yanolja.com/ticket/products/26016385"},{"title":"COME BACK HOME [BLACK STRING] 창단 15주년 기념 공연","code":"국악","gu":"서대문구","place":"연세대학교 백주년기념관 콘서트홀","date":"2026-12-17~2026-12-17","time":"19:30","start":1797433200000,"end":1797433200000,"lat":37.566051,"lng":126.943916,"free":"유료","fee":"R석 50,000원 S석 30,000원 (학생 · 단체30%, 예술인패스 20% )","target":"초등이상 관람가","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=c3b1cd1b03ca43d4b6110e4e130f3338\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160304\u0026menuNo=200008","org":"https://www.ticketlink.co.kr/product/66419"},{"title":"[쿼드, 연극의 질문들] 서안화차","code":"연극","gu":"종로구","place":"서울문화재단 대학로극장 쿼드","date":"2026-12-16~2026-12-27","time":"평일 19:30, 주말 15:00 (월 공연 없음)","start":1797346800000,"end":1798297200000,"lat":37.583699,"lng":127.003717,"free":"유료","fee":"전석 50,000원","target":"누구나 (만 13세(중학생)이상)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=98f9ce9ce7f448f69a45822888dd8525\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159621\u0026menuNo=200008","org":"https://www.quad.or.kr/product/performance/1279"},{"title":"제51회 대한민국전승공예대전","code":"전시/미술","gu":"강남구","place":"국가무형유산전수교육관 2, 3층 전시장 \u0027결\u0027, \u0027올\u0027","date":"2026-12-16~2026-12-24","time":"10:00 ~ 19:00 / 휴관 없음","start":1797346800000,"end":1798038000000,"lat":37.510093,"lng":127.044625,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=154fae42a97b4ad28fa7907d35bbf3a9\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160245\u0026menuNo=200009","org":"http://www.kpicaa.co.kr/event2/notice-e2/?mode=view\u0026board_pid=50"},{"title":"2026 제11회 서화·공예 명장대전","code":"전시/미술","gu":"종로구","place":"한국미술관 3층","date":"2026-12-16~2026-12-21","time":"10:00~18:00","start":1797346800000,"end":1797778800000,"lat":37.571896,"lng":126.987231,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=0a362205997645d081b9b7f9314dd9ea\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160056\u0026menuNo=200009","org":"https://www.kiroart.or.kr/"},{"title":"[강동문화재단] 마티네 콘서트Ⅴ: 윈터 마티네(Winter Matinee) 송영훈의 4 첼리스트","code":"클래식","gu":"강동구","place":"강동아트센터 대극장 한강","date":"2026-12-16~2026-12-16","time":"11:00","start":1797346800000,"end":1797346800000,"lat":37.55122,"lng":127.157343,"free":"유료","fee":"전석 30,000원","target":"8세 이상","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=597fb3efe2a14ef4a11512bb2694153f\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159949\u0026menuNo=200008","org":"https://www.gdfac.or.kr/product/ko/performance/258460"},{"title":"[서초문화원] 2026 송년음악회 : 크로스오버 콘서트","code":"뮤지컬/오페라","gu":"서초구","place":"서초문화예술회관 아트홀","date":"2026-12-16~2026-12-16","time":"19:00","start":1797346800000,"end":1797346800000,"lat":37.481828,"lng":127.035957,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=ce49df97de6046638e869d291fc34168\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160224\u0026menuNo=200008","org":"https://ticket.yes24.com/Perf/61138"},{"title":"서울오라토리오 특별연주회 [헨델 \u0027메시야\u0027]","code":"클래식","gu":"강동구","place":"호원아트홀 대극장","date":"2026-12-15~2026-12-15","time":"19:30","start":1797260400000,"end":1797260400000,"lat":37.52629,"lng":127.130305,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=dbc9d56edeaf431f9e2f671a5b4e1234\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160234\u0026menuNo=200008","org":"http://www.seouloratorio.or.kr/"},{"title":"[마포구립서강도서관] 12월/어린이메이킹 [행복맘껏time] 두 번째 일요일은 해봄공간 오픈데이","code":"교육/체험","gu":"마포구","place":"마포구립서강도서관 4층 어린이자료실 해봄","date":"2026-12-13~2026-12-13","time":"13:00~15:00","start":1797087600000,"end":1797087600000,"lat":37.547735,"lng":126.932062,"free":"무료","fee":null,"target":"초등1-6학년 해봄이와 양육자","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=8520c7cb9ed342e5a20e64df68125a9b\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160288\u0026menuNo=200011","org":"https://mplib.mapo.go.kr/sglib/MENU1200/PGM3021/lectureDetail.do?currentPageNo=1\u0026lectureId=LEC0017881\u0026searchLibraryCode="},{"title":"소프라노 이은미 리사이틀 : NONOSTANTE","code":"독주/독창회","gu":"강남구","place":"거암아트홀","date":"2026-12-13~2026-12-13","time":"16:00~17:10","start":1797087600000,"end":1797087600000,"lat":37.51951,"lng":127.019106,"free":"유료","fee":"20,000원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=028bbf4f30e742e79261f5d44de4bc11\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160068\u0026menuNo=200008","org":"https://www.geoam.co.kr/product/list?viewMode=view\u0026idx=409"},{"title":"[성북문화재단] 꿈빛극장 기획공연 윈터콘서트 [소란: 눈이 부신 우리]","code":"콘서트","gu":"성북구","place":"꿈빛극장","date":"2026-12-12~2026-12-12","time":"17:00","start":1797001200000,"end":1797001200000,"lat":37.603755,"lng":127.022204,"free":"유료","fee":"전석 50,000원","target":"8세 이상 관람가능","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=09fc850cf00b49369308633cc92c6225\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160119\u0026menuNo=200008","org":"https://kbt.sbculture.or.kr/index.php?module=Board\u0026action=SiteBoard\u0026sMode=VIEW_FORM\u0026iBrdNo=1\u0026iBrdContNo=203\u0026sBrdContRe=0\u0026sSearchField=\u0026sSearchValue=\u0026CurrentPage=1\u0026year=2026\u0026month=12"},{"title":"[서울시립교향악단] 2026 서울시향 미라클(美樂Classic) 서울 : 별빛 아래, 우리의 크리스마스","code":"클래식","gu":"강남구","place":"별마당 도서관","date":"2026-12-12~2026-12-12","time":"20:00","start":1797001200000,"end":1797001200000,"lat":37.511824,"lng":127.059159,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=abe7c5ef3edb43649f775fe326f1f3a7\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160361\u0026menuNo=200008","org":"https://www.seoulphil.or.kr/perf/view?perfNo=7855"},{"title":"[꿈의숲아트센터] 2026 꿈의숲 송년 클래식 만찬 [드림포레스트 키친]","code":"클래식","gu":"강북구","place":"북서울꿈의숲아트센터 콘서트홀","date":"2026-12-12~2026-12-12","time":"14:00","start":1797001200000,"end":1797001200000,"lat":37.620254,"lng":127.044325,"free":"유료","fee":"전석 20,000원","target":"3세 이상 관람 가능 (2023년 포함 이전 출생자)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=724733d0632645aa9d254bc9f539b4af\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160241\u0026menuNo=200008","org":"https://www.sejongpac.or.kr/dfac/dfacPerformance/dfacPerformance/performTicket.do?performIdx=37779\u0026menuNo=1200007"},{"title":"2026 서울빛초롱축제","code":"기타","gu":"종로구","place":"청계천 일대(청계광장 ~ 삼일교) ","date":"2026-12-11~2027-01-31","time":"18:00 ~ 23:00","start":1796914800000,"end":1801321200000,"lat":37.569086,"lng":126.977576,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=969d2eb3c5ff4e65b4e0ef7b65df18ca\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159958\u0026menuNo=200013","org":"https://www.stolantern.com/"},{"title":"2026 광화문마켓","code":"기타","gu":"종로구","place":"광화문광장 및 세종로공원 일대","date":"2026-12-11~2027-01-10","time":"(일-목) 17:30~22:00 / (금-토) 17:30~22:30","start":1796914800000,"end":1799506800000,"lat":37.571848,"lng":126.976168,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=fdd925d98803495182c21ce9d89660b0\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159960\u0026menuNo=200013","org":"https://www.stolantern.com/"},{"title":"[서울시] 2026 서울라이트 광화문 [윤슬 : 시간의 수면]","code":"축제-문화/예술","gu":"종로구","place":"광화문광장 북측","date":"2026-12-11~2027-01-10","time":"18:00~23:00","start":1796914800000,"end":1799506800000,"lat":37.571848,"lng":126.976168,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=ff8ed449e5764306b7d01409ebbd6aaf\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160015\u0026menuNo=200010","org":"https://www.seoullightgwanghwamun.com/"},{"title":"[서울도서관] 12월 작가힙톡(Hip-Talk) - (김지수) 극한 생존 시대를 사는 마음의 기술, 의젓함","code":"교육/체험","gu":"중구","place":"서울도서관 생각마루","date":"2026-12-11~2026-12-18","time":"19:00~20:30","start":1796914800000,"end":1797519600000,"lat":37.566317,"lng":126.977829,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=715ecb56bcd44d808eb0067705837fe0\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160330\u0026menuNo=200011","org":"https://lib.seoul.go.kr/lecture/applyDetail/7641"},{"title":"[서초문화재단] 2026 고음악 오디세이 [음악의 언어 Theatrum(극장)]","code":"클래식","gu":"서초구","place":"반포심산아트홀","date":"2026-12-11~2026-12-11","time":"금 19:30","start":1796914800000,"end":1796914800000,"lat":37.499044,"lng":126.991654,"free":"유료","fee":"R석 2만원 S석 1만5천원","target":"초등학생 이상 관람가능","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=85dc62590a244b51bf994dea5d93c9a8\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160135\u0026menuNo=200008","org":"https://www.seochocf.or.kr/site/main/seocho/show/view?show_idx=1021"},{"title":"두 영혼, 하나의 선율 [박혜미 피아노 독주회]","code":"클래식","gu":"서초구","place":"예술의전당 인춘아트홀","date":"2026-12-11~2026-12-11","time":"19:30","start":1796914800000,"end":1796914800000,"lat":37.48024,"lng":127.014215,"free":"유료","fee":"전석2만원(학생50%할인)","target":"초등학생이상","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=1e97d4723b484315963617425217c307\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160205\u0026menuNo=200008","org":"https://www.sac.or.kr/site/main/show/show_view?SN=79992"},{"title":"카로스 타악기 앙상블 109회 정기연주회 [크리스마스 이야기]","code":"클래식","gu":"서초구","place":"예술의 전당 IBK기업은행홀","date":"2026-12-11~2026-12-11","time":"19:30","start":1796914800000,"end":1796914800000,"lat":37.48024,"lng":127.014215,"free":"유료","fee":"R석 70,000원 / S석 50,000원 / A석 30,000원","target":"8세 이상 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=fcf38cf9d95548f086059aff7ec8b058\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160203\u0026menuNo=200008","org":"https://nol.yanolja.com/ticket/products/26015553"},{"title":"[서울시립 북서울미술관] 국제교류전 《사운드는 언제나 살아있다》","code":"전시/미술","gu":"노원구","place":"서울시립 북서울미술관 1, 2층 전시실","date":"2026-12-10~2027-03-21","time":"화-목 10:00~20:00, 금 10:00~21:00 주말 및 공휴일 10:00~18:00(상세 시간 홈페이지 참조)","start":1796828400000,"end":1805554800000,"lat":37.64066,"lng":127.066866,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=b1ce2f155d3a49a293b8184ad73e3601\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160273\u0026menuNo=200009","org":"https://sema.seoul.go.kr/kr/whatson/exhibition/detail?exNo=1597141"},{"title":"[2026공연봄날 공식선정작] 연희 판타지아","code":"국악","gu":"강남구","place":"예림당 아트홀","date":"2026-12-10~2026-12-12","time":"12.10.(목) - 12.12.(토) 10:30 | 14:00 | 19:30","start":1796828400000,"end":1797001200000,"lat":37.49797,"lng":127.044312,"free":"무료","fee":null,"target":"청소년 및 청소년을 동반한 가족 관람객","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=b239e334e76f4e8a9861ae6317e44006\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160238\u0026menuNo=200008","org":"https://www.springday.or.kr/niabbs5/inc.php?inc=sub2-2_list_img_in2\u0026cat=%EC%A0%84%ED%86%B5%EC%98%88%EC%88%A0\u0026k_gubun2=2\u0026kkno=8d5e957f297893487bd98fa830fa6413\u0026gubun2=12"},{"title":"[2026공연봄날 공식선정작] 화이트 라이 크리스마스","code":"뮤지컬/오페라","gu":"성동구","place":"소월아트홀","date":"2026-12-10~2026-12-12","time":"12.10.(목) - 12.12.(토) 10:30 | 14:00 | 19:30","start":1796828400000,"end":1797001200000,"lat":37.559307,"lng":127.036006,"free":"무료","fee":null,"target":"청소년 및 청소년을 동반한 가족 관람객","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=49cc1453e49b4428927c847e89865a34\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160239\u0026menuNo=200008","org":"https://www.springday.or.kr/niabbs5/inc.php?inc=sub2-2_list_img_in2\u0026cat=%EC%9D%8C%EC%95%85\u0026k_gubun2=2\u0026kkno=a8f15eda80c50adb0e71943adc8015cf\u0026gubun2=12"},{"title":"2026 제45회 대한민국작곡상 연주회","code":"클래식","gu":"용산구","place":"일신홀","date":"2026-12-10~2026-12-10","time":"19:00","start":1796828400000,"end":1796828400000,"lat":37.537167,"lng":127.005517,"free":"유료","fee":"전석 20,000원 (협회 회원 50% 할인)","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=b5097cef0bc04de680fdef8a0aa841fb\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160182\u0026menuNo=200008","org":"https://www.mak.or.kr:444/html/assct_event/korea_01.asp"},{"title":"[서초문화재단] 2026 서리풀 송년음악회 [Eve of New Beginning]","code":"클래식","gu":"서초구","place":"반포심산아트홀","date":"2026-12-10~2026-12-10","time":"목 19:30","start":1796828400000,"end":1796828400000,"lat":37.499044,"lng":126.991654,"free":"유료","fee":"R석 : 2만원 S석 : 1만5천원","target":"초등학생이상 관람가능","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=6f8580df9d5144d783fc2259abf2a3e9\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160335\u0026menuNo=200008","org":"https://www.seochocf.or.kr/site/main/seocho/show/view?show_idx=1025"},{"title":"2026 이민하 피리 독주회","code":"국악","gu":"서초구","place":"국립국악원 풍류사랑방","date":"2026-12-10~2026-12-10","time":"19:30","start":1796828400000,"end":1796828400000,"lat":37.477719,"lng":127.009818,"free":"무료","fee":"전석초대","target":"초등학생이상 입장가능","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=645b4f4ab8f94a448250f1a5981f0ad7\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160287\u0026menuNo=200008","org":"https://booking.naver.com/booking/12/bizes/1767016?startDateTime=2026-12-10T00%3A00%3A00%2B09%3A00"},{"title":"비바챔버앙상블 제7회 정기연주회","code":"클래식","gu":"종로구","place":"세종문화회관 체임버홀","date":"2026-12-09~2026-12-09","time":"19:30~21:30","start":1796742000000,"end":1796742000000,"lat":37.572601,"lng":126.975775,"free":"무료","fee":null,"target":"누구나(단, 취학 아동부터 관람 가능)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=7ed4258fcc7941a6a41f47e27d964dba\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160196\u0026menuNo=200008","org":"http://www.wefirst.or.kr/sub/sub04_01.php?boardid=news\u0026mode=view\u0026idx=970\u0026sk=\u0026sw=\u0026offset=\u0026category="},{"title":"[서울돈화문국악당] 오드리 [세 대의 가야금, 하나의 장면]","code":"국악","gu":"종로구","place":"서울돈화문국악당","date":"2026-12-09~2026-12-09","time":"수 19:30","start":1796742000000,"end":1796742000000,"lat":37.57725,"lng":126.990731,"free":"유료","fee":"전석 30,000원","target":"8세 이상 관람가","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=46ee69cdeb8243c7a8e06f5f59c3f8a6\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160154\u0026menuNo=200008","org":"https://www.sgtt.kr/program/detail/7388"},{"title":"컨템포러리 사물 : 소리의 확장","code":"국악","gu":"중구","place":"서울남산국악당 크라운해태홀","date":"2026-12-09~2026-12-09","time":"19:30","start":1796742000000,"end":1796742000000,"lat":37.55835,"lng":126.994022,"free":"유료","fee":"전석 20,000원","target":"전연령","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=6ada109abdd542779a824b8cd1d796d2\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160332\u0026menuNo=200008","org":"https://blog.naver.com/jungart00/224492837201"},{"title":"강은실 바이올린독주회","code":"클래식","gu":"강서구","place":"금호아트홀 연세","date":"2026-12-08~2026-12-08","time":"19:30","start":1796655600000,"end":1796655600000,"lat":37.566051,"lng":126.943916,"free":"유료","fee":"20,000원","target":"어린이 청소년 성인","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=e4994518ed884a51bdde1dc7074a7ed3\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160291\u0026menuNo=200008","org":"https://nol.yanolja.com/ticket/products/26016929"},{"title":"Inward and Beyond - 변은아 개인전","code":"전시/미술","gu":"강남구","place":"북카페 레벤","date":"2026-12-07~2026-12-26","time":"10: 00~18:00","start":1796569200000,"end":1798210800000,"lat":37.511602,"lng":127.023678,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=6fffe4ec66574a7d9ef47f322956e636\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160267\u0026menuNo=200009","org":"https://euna-byun.com/"},{"title":"2026 서울 한국춤 페스티벌","code":"축제-전통/역사","gu":"중구","place":"서울남산국악당","date":"2026-12-07~2026-12-08","time":"11:00~20:30","start":1796569200000,"end":1796655600000,"lat":37.55835,"lng":126.994022,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=b25b61a37f8544e08154cd8f8004874f\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160338\u0026menuNo=200010","org":"https://www.moveseoul.kr/"},{"title":"앙상블 피츠 창단연주회","code":"클래식","gu":"강남구","place":"세라믹팔레스홀","date":"2026-12-07~2026-12-07","time":"월 19:00~21:00","start":1796569200000,"end":1796569200000,"lat":37.485817,"lng":127.082469,"free":"유료","fee":"전석 2만원","target":"초등학생 이상 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=e8fbf088efe84aacb2d8bd24e248e787\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160019\u0026menuNo=200008","org":"https://cafe.daum.net/seongumart/jKE5/35"},{"title":"[서울시립과학관] MarsQuake! 미스터리 실험실","code":"교육/체험","gu":"노원구","place":" 서울시립과학관 3층 로비","date":"2026-12-05~2026-12-31","time":"13:00~17:00 ","start":1796396400000,"end":1798642800000,"lat":37.641994,"lng":127.077437,"free":"유료","fee":"팀당 3,000원","target":"초등학교 3학년 이상 ~ 성인","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=eab79200a1714d1aba14979f0da6c15c\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160225\u0026menuNo=200011","org":"https://science.seoul.go.kr/sciEdu/experience/read?menuId=70\u0026progMstId=2420"},{"title":"제3회 오르비스 플루트 앙상블 정기연주회 [향수 : REWIND]","code":"콘서트","gu":"양천구","place":"서울시립청소년음악센터 (서울 양천구 남부순환로 657)","date":"2026-12-05~2026-12-05","time":"18:00~20:00","start":1796396400000,"end":1796396400000,"lat":37.510588,"lng":126.842871,"free":"무료","fee":"전석 무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=d0a52c1cc41942de92e3d31f88393035\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160170\u0026menuNo=200008","org":"https://orbisflute.com/reserve/2026-12-05-rewind"},{"title":"[서울남산국악당] 국가무형유산 승전무 [통영 가무악 남산에서 춤추다]","code":"국악","gu":"중구","place":"서울남산국악당 크라운해태홀","date":"2026-12-05~2026-12-05","time":"17:00","start":1796396400000,"end":1796396400000,"lat":37.55835,"lng":126.994022,"free":"유료","fee":"전석 50,000원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=168f4229c92b4aeda7768ae75da6dcfd\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160265\u0026menuNo=200008","org":"https://www.sgtt.kr/program/detail/7394"},{"title":"[용산문화재단] 2026 문화교류 페스티벌 [안녕(Hola)!, 아르헨티나]","code":"축제-문화/예술","gu":"용산구","place":"용산아트홀","date":"2026-12-05~2026-12-05","time":"15:00~19:30","start":1796396400000,"end":1796396400000,"lat":37.532452,"lng":126.990479,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=f73d1ec27de444d09d394f79b2477bf5\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160276\u0026menuNo=200010","org":"https://yongsanculture.or.kr/site/main/performance/FESTIVAL/view/236"},{"title":"[용산문화재단] 해설이 있는 탱고와 반도네온의 선율","code":"콘서트","gu":"용산구","place":"용산아트홀 대극장 미르","date":"2026-12-05~2026-12-05","time":"18:00~19:30","start":1796396400000,"end":1796396400000,"lat":37.539027,"lng":127.002075,"free":"무료","fee":null,"target":"초등학생 이상","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=7ab143a574ad4dd5b1b73b20112bb994\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160252\u0026menuNo=200008","org":"https://yongsanculture.or.kr/site/main/performance/PERFORMANCE/view/239"},{"title":"아이와 함께 듣는 겨울의 클래식 동화 [비발디에서 디즈니까지]","code":"클래식","gu":"송파구","place":"롯데콘서트홀 ","date":"2026-12-05~2026-12-05","time":"토요일 11:30","start":1796396400000,"end":1796396400000,"lat":37.513752,"lng":127.104447,"free":"유료","fee":"전석 35,000원","target":"4세이상 (2022년생 포함 이전 출생자)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=67ed167112894a1db296ff11f2370bdd\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159888\u0026menuNo=200008","org":"https://www.lotteconcerthall.com/product/ko/performance/261232?q=ZmRlMDc5NGMyMDk4NDY0ZDlmMmVlMThlMTNmZGRlZmI%3d"},{"title":"[서초문화재단] 서리풀 고음악 시리즈 [바로크 노엘]","code":"클래식","gu":"서초구","place":"반포심산아트홀","date":"2026-12-05~2026-12-05","time":"토 15:00","start":1796396400000,"end":1796396400000,"lat":37.499044,"lng":126.991654,"free":"유료","fee":"R석 2만원 S석 1만5천원","target":"초등학생 이상 관람가능","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=656fd2c58d524265ae1c5ea214f650df\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159587\u0026menuNo=200008","org":"https://www.seochocf.or.kr/site/main/seocho/show/view?show_idx=1011"},{"title":"[강동문화재단] 리트플레이 [겨울나그네]","code":"연극","gu":"강동구","place":"강동아트센터 대극장 한강","date":"2026-12-04~2026-12-05","time":"12.04.(금) 19:30 / 12.05.(토) 15:00","start":1796310000000,"end":1796396400000,"lat":37.55122,"lng":127.157343,"free":"유료","fee":"전석 40,000원","target":" 8세 이상 관람가 (2019년생 이상)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=7391c5da6d524ded929bfd5c20676682\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159948\u0026menuNo=200008","org":"https://www.gdfac.or.kr/product/ko/performance/258500"},{"title":"2026 서울도서관 송년라디오","code":"기타","gu":"중구","place":" 서울도서관 1층 생각마루","date":"2026-12-04~2026-12-04","time":"19:00~20:30","start":1796310000000,"end":1796310000000,"lat":37.566317,"lng":126.977829,"free":"무료","fee":null,"target":"온라인 선착순 접수","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=6f9c270a23404069ada93d7a21971ba0\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160363\u0026menuNo=200013","org":"https://lib.seoul.go.kr/lecture/applyDetail/7623"},{"title":"[서울도서관] 2026 서울도서관 송년라디오","code":"콘서트","gu":"중구","place":"서울도서관 생각마루","date":"2026-12-04~2026-12-04","time":"금 19:00~20:30","start":1796310000000,"end":1796310000000,"lat":37.566317,"lng":126.977829,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=d001adf7c4674adeb9ea36fe0e901c58\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160319\u0026menuNo=200008","org":"https://lib.seoul.go.kr/lecture/applyDetail/7623"},{"title":"2026 세대같이 한마당","code":"축제-시민화합","gu":"성북구","place":"동덕여자대학교 백주년기념관- 월곡 달빛광장 일대","date":"2026-12-04~2026-12-04","time":"12:00~19:00","start":1796310000000,"end":1796310000000,"lat":37.605607,"lng":127.040827,"free":"무료","fee":null,"target":"누구나 ","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=fe2760c0028f4489b9a434ab20fec07d\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160315\u0026menuNo=200010","org":"https://rise.dongduk.ac.kr/el/info/info_form.acl?b=G01\u0026t=2\u0026artl_num=1915"},{"title":"[서울시립 서서울미술관] 뉴미디어 국제전 《셰자드 다우드: 미래의 기억》","code":"전시/미술","gu":"금천구","place":"서울시립 서서울미술관 B1","date":"2026-12-03~2027-02-28","time":"평일 10:00~20:00 / 주말(하절기) 10:00~19:00, (동절기) 10:00~18:00","start":1796223600000,"end":1803740400000,"lat":37.458075,"lng":126.894936,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=585feabbd8d54db28e0c7aa25dbe35ef\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160262\u0026menuNo=200009","org":"https://sema.seoul.go.kr/kr/whatson/exhibition/detail?exNo=1611868"},{"title":"[마포구립서강도서관] 12월/어린이메이킹 [해봄아 노올자! 해봄맘껏Time]","code":"교육/체험","gu":"마포구","place":"마포구립서강도서관 4층 어린이자료실 내 해봄","date":"2026-12-03~2026-12-31","time":"매주 목·금·토요일 15:00~17:00","start":1796223600000,"end":1798642800000,"lat":37.547735,"lng":126.932062,"free":"무료","fee":null,"target":"마포구립도서관 정회원, 해봄이로 등록한 초등학생","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=0721ef0cd5bc4e58a227e061a5993e1f\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160292\u0026menuNo=200011","org":"https://mplib.mapo.go.kr/sglib/MENU1199/PGM3028/eventDetail.do?currentPageNo=1\u0026eventSn=13728"},{"title":"연극 [카즈오カズオ]","code":"연극","gu":"종로구","place":"대학로 소극장 예술공간 혜화 B1","date":"2026-12-03~2026-12-13","time":"평일 19:30 주말 15:00 (매주 토요일 15:00, 19:00 2회차)","start":1796223600000,"end":1797087600000,"lat":37.586627,"lng":127.000476,"free":"유료","fee":"전석 40,000원 (할인 종목 다양)","target":"만 11세 이상 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=671b02959ea34b3fbc13b87f6ef94cf3\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160227\u0026menuNo=200008","org":"https://nol.yanolja.com/ticket/products/26016328"},{"title":"문빈 해금 독주회 [상령상풀이,자진한잎]","code":"국악","gu":"서초구","place":"국립국악원 풍류사랑방","date":"2026-12-03~2026-12-03","time":"19:30","start":1796223600000,"end":1796223600000,"lat":37.477719,"lng":127.009818,"free":"무료","fee":"전석초대","target":"초등학생이상 입장가능","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=fc98ee83e39741deb87bd559c082d996\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160157\u0026menuNo=200008","org":"https://booking.naver.com/booking/12/bizes/1760838"},{"title":"[서울시립 북서울미술관] 《보편타당한 당신 ― 심이다은》 전시 연계 워크숍 〈이미 세계에서 사라졌을지 몰라도〉 2회차","code":"교육/체험","gu":"노원구","place":"서울시립 북서울미술관 2층 유휴공간","date":"2026-12-03~2026-12-03","time":"13:00~16:00 ","start":1796223600000,"end":1796223600000,"lat":37.64066,"lng":127.066866,"free":"무료","fee":null,"target":"청소년 성인","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=7183dcefe722400c9e967b21f8238460\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160272\u0026menuNo=200011","org":"https://sema.seoul.go.kr/kr/whatson/event/detail?evtNo=1613957"},{"title":"[마포구립서강도서관] 12월 문화프로그램","code":"교육/체험","gu":"마포구","place":"마포구립서강도서관","date":"2026-12-02~2026-12-31","time":"프로그램별 상이","start":1796137200000,"end":1798642800000,"lat":37.547735,"lng":126.932062,"free":"무료","fee":null,"target":"프로그램별 상이","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=1b832f5e7e5942ec966a083fb6f0513d\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160318\u0026menuNo=200011","org":"https://mplib.mapo.go.kr/sglib/MENU1199/PGM3028/eventDetail.do?currentPageNo=1\u0026eventSn=13730"},{"title":"손철주의 오래된 그림공부 [이런 그림 저런 해석]","code":"교육/체험","gu":"종로구","place":"JCC크리에이티브센터 스튜디오(B1층)","date":"2026-12-02~2026-12-02","time":"11:00","start":1796137200000,"end":1796137200000,"lat":37.587183,"lng":127.001886,"free":"유료","fee":"전석 30,000원(JCC회원 10% 할인)","target":"미취학 아동 입장 불가","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=a104a2f8162a4f15bb2ca8e0de3c14e4\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160311\u0026menuNo=200011","org":"https://nol.yanolja.com/ticket/products/26017051"},{"title":"[중랑문화재단] 2026 찾아가는 유랑극단 [고래바위에서 기다려]","code":"연극","gu":"중랑구","place":"중랑구립정보도서관 4층 강당","date":"2026-12-02~2026-12-02","time":"16:00~17:00","start":1796137200000,"end":1796137200000,"lat":37.615171,"lng":127.086906,"free":"무료","fee":null,"target":"36개월 이상","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=273f7c3e355d4bd2bf467ebeb61e34df\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160290\u0026menuNo=200008","org":"https://www.jnfac.or.kr/app/show/view/17556"},{"title":"[서울역사박물관] 2026년 딜쿠샤 개관 5주년 기념 작은전시 [딜쿠샤 앳 홈]","code":"전시/미술","gu":"종로구","place":"서울역사박물관 딜쿠샤","date":"2026-12-01~2027-06-27","time":"화-일 9:00~18:00","start":1796050800000,"end":1814022000000,"lat":37.573042,"lng":126.963476,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=a24e192080094b389308b00c4768b163\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160283\u0026menuNo=200009","org":"https://museum.seoul.go.kr/www/board/NR_boardView.do?bbsCd=1002\u0026q_exhSttus=next\u0026seq=20261120192459446"},{"title":"서은혜 작가를 포함한 14인의 발달장애 작가들과 함께하는 [아프리카 미술여행]","code":"전시/미술","gu":"강남구","place":"서울시 강남구 가로수길 70-3, 아트강갤러리 1층, 2층","date":"2026-12-01~2026-12-31","time":"11:00~18:00","start":1796050800000,"end":1798642800000,"lat":37.522697,"lng":127.023009,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=df036d4e6ee34bcabb61889c7b0af7e9\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160192\u0026menuNo=200009","org":"https://www.instagram.com/p/DfmIfLNygOu/"},{"title":"[송파 청년아티스트센터] 예술가와 함께하는 풍납 탐구 생활 12월 프로그램","code":"교육/체험","gu":"송파구","place":"송파 청년아티스트센터 1층","date":"2026-12-01~2026-12-31","time":"프로그램별 상이","start":1796050800000,"end":1798642800000,"lat":37.534069,"lng":127.115955,"free":"무료","fee":"프로그램별 상이","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=74fdc0af0d374704a2ea0dc91ac300e2\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160242\u0026menuNo=200011","org":"https://litt.ly/artistcenter_songpa"},{"title":"[중랑문화재단] 2026 중랑아트센터 [나대기 예술아카데미] 12월 프로그램","code":"교육/체험","gu":"중랑구","place":"중랑아트센터 프로그램실/시청각실","date":"2026-12-01~2026-12-30","time":"프로그램별 상이 (상세 내용 참조)","start":1796050800000,"end":1798556400000,"lat":37.598333,"lng":127.091624,"free":"유료","fee":"프로그램별 상이 (상세 내용 참조)","target":"성인","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=1ede837b24e64ce1b1deaa37e8e9e057\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160243\u0026menuNo=200011","org":"https://www.jnfac.or.kr/art/edu/view/931"},{"title":"[청소년극 단막극 연작] 동물X사람X공룡","code":"연극","gu":"종로구","place":"아르코꿈밭극장","date":"2026-12-01~2026-12-13","time":"평일 19:30｜토 15:00·19:00｜일 15:00 (월 공연없음) ※ 12.9.(수) 15시 유스데이","start":1796050800000,"end":1797087600000,"lat":37.582057,"lng":127.003716,"free":"무료","fee":"전석 4만원(할인있음)","target":"어린이, 청소년 등 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=bbbb8bdc08be4674818c864340efa4c8\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160314\u0026menuNo=200008","org":"https://www.ntck.or.kr/ko/performance/info/257339"},{"title":"[2026공연봄날 공식선정작] 수상한 외갓집","code":"연극","gu":"강남구","place":"예림당 아트홀","date":"2026-12-01~2026-12-03","time":"12.1.(화) - 12.3.(목) 10:30 | 14:00 | 19:30","start":1796050800000,"end":1796223600000,"lat":37.49797,"lng":127.044312,"free":"무료","fee":null,"target":"청소년 및 청소년을 동반한 가족 관람객","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=05ecad1d1f3e41f9a62322edc19e2fb2\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160236\u0026menuNo=200008","org":"https://www.springday.or.kr/niabbs5/inc.php?inc=sub2-2_list_img_in2\u0026cat=%EC%97%B0%EA%B7%B9\u0026k_gubun2=2\u0026kkno=37a749d808e46495a8da1e5352d03cae\u0026gubun2=12"},{"title":"[2026공연봄날 공식선정작] 뮤지컬 [앤ANNE]","code":"뮤지컬/오페라","gu":"구로구","place":"구로아트밸리 예술극장","date":"2026-12-01~2026-12-03","time":"12.1.(화) - 12.3.(목) 10:30 | 14:00 | 19:30","start":1796050800000,"end":1796223600000,"lat":37.496625,"lng":126.890315,"free":"무료","fee":null,"target":"청소년 및 청소년을 동반한 가족 관람객","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=19641bae6c8544a7b49eb88b43776a69\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160237\u0026menuNo=200008","org":"https://www.springday.or.kr/niabbs5/inc.php?inc=sub2-2_list_img_in2\u0026cat=%EB%AE%A4%EC%A7%80%EC%BB%AC\u0026k_gubun2=2\u0026kkno=bd4c9ab730f5513206b999ec0d90d1fb\u0026gubun2=12"},{"title":"[서초문화재단] 2026 심산영화관 [러브스토리]","code":"영화","gu":"서초구","place":"반포심산아트홀","date":"2026-12-01~2026-12-01","time":"화 10:00, 14:00","start":1796050800000,"end":1796050800000,"lat":37.499044,"lng":126.991654,"free":"무료","fee":"전석무료","target":"15세 이상 관람가","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=14a215e8fce44d219623ceaf8902f6bb\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159585\u0026menuNo=200013","org":"https://www.seochocf.or.kr/site/main/seocho/show/view?show_idx=935"},{"title":"[세종문화회관] 2026 누구나 클래식 with 원주시립교향악단","code":"클래식","gu":"종로구","place":"세종대극장","date":"2026-12-01~2026-12-01","time":"19:30","start":1796050800000,"end":1796050800000,"lat":37.572601,"lng":126.975775,"free":"유료","fee":"관람료 선택제 1,000원 3,000원 5,000원 10,000원","target":"7세 이상 관람 가능 (2019년 이전 출생자)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=30628a11b0534a93bc9a8c1e76bc2b0e\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160164\u0026menuNo=200008","org":"https://www.sejongpac.or.kr/portal/performance/performance/performTicket.do?performIdx=36852\u0026menuNo=200320"},{"title":"임준형의 대금 독주회 [영산會上]","code":"국악","gu":"서초구","place":"국립국악원 풍류사랑방","date":"2026-12-01~2026-12-01","time":"19:30","start":1796050800000,"end":1796050800000,"lat":37.477719,"lng":127.009818,"free":"무료","fee":"전석초대","target":"초등학생이상 입장가능","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=636a4a3e240d4509adb3abeb047f51cb\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160105\u0026menuNo=200008","org":"https://www.gugak.go.kr/site/program/performance/detail?menuid=\u0026performance_id=397111"},{"title":"전시 [보늬]","code":"전시/미술","gu":"마포구","place":"갤러리 지하","date":"2026-11-30~2026-12-05","time":"12:00~19:00","start":1795964400000,"end":1796396400000,"lat":37.553478,"lng":126.932677,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=9f404e27b55743e1a8c2012064c4ab4a\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160229\u0026menuNo=200009","org":"https://galleryjiha.com/exhibitions/?q=YToyOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjtzOjQ6InBhZ2UiO2k6MTt9\u0026bmode=view\u0026idx=175705696\u0026t=board"},{"title":"활동가 실무 역량강화 교육 [노션으로 홈페이지 만들기]","code":"교육/체험","gu":"서초구","place":"서초여성가족플라자 1강의실, 6강의실","date":"2026-11-30~2026-12-02","time":"11월 30일(월), 12월 2일(수) 16:00~18:00","start":1795964400000,"end":1796137200000,"lat":37.513551,"lng":127.012106,"free":"무료","fee":null,"target":"활동가 및 성인","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=722bfdf6787740ff87d8d64694c952f1\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160030\u0026menuNo=200011","org":"https://seochoequality.org/board_TwMT47/6494"},{"title":"[미림아트갤러리] 정지현 개인전 《느린 기도 | SLOW PRAYER》","code":"전시/미술","gu":"종로구","place":"미림아트 3층 미림아트갤러리 (인사동길11-1, 3F)","date":"2026-11-29~2026-12-08","time":"10:00~18:00 (8일 오후 3시 종료)","start":1795878000000,"end":1796655600000,"lat":37.571853,"lng":126.986681,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=e0bbb5c6dcc7444eb0d577f0c816b4e0\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160333\u0026menuNo=200009","org":"https://www.instagram.com/milimart_gallery"},{"title":"그림책의 안쪽: 일본 그림책 작가 3인의 창작 노트","code":"전시/미술","gu":"종로구","place":"아트센터림 1층 아트윈도우, 2층 갤러리 1,2관","date":"2026-11-28~2027-01-14","time":"11:00~18:00, 월요일 휴관","start":1795791600000,"end":1799852400000,"lat":37.579092,"lng":126.982041,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=2d0cdaa6a5ca408b9862f4578cbdb9ad\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160278\u0026menuNo=200009","org":"https://www.artcenterlim.co.kr/programs/?q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9\u0026bmode=view\u0026idx=175777368\u0026t=board"},{"title":"[서울영화센터] 비평가주간 [칸 IN 서울] 상영 기획전","code":"영화","gu":"중구","place":"서울영화센터 로비 및 상영관","date":"2026-11-28~2026-12-06","time":"화요일-일요일 10:00~22:00, 프로그램별 상이","start":1795791600000,"end":1796482800000,"lat":37.564162,"lng":126.992109,"free":"유료","fee":"7,000원 (기획전패스 이용시 5,000원)","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=17bb0a3afc1040fd9d6b3a831812d1f1\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160313\u0026menuNo=200013","org":"https://www.seoulfilmcenter.com/bbs/view.do?pstSn=2611200001\u0026key=2508270018\u0026pageIndex=1\u0026sc_bbsCtgrySn=0\u0026sw=\u0026recordCountPerPage=10"},{"title":"[서울시립과학관] 특별기획전 [겉은 바삭하게, 속은 과학으로]","code":"전시/미술","gu":"노원구","place":"서울시립과학관 X전시실","date":"2026-11-27~2027-05-30","time":"9:30~17:30 (월요일 휴관)","start":1795705200000,"end":1811602800000,"lat":37.641994,"lng":127.077437,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=d1172baddc714f16b29b7e7fc2fd7620\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160303\u0026menuNo=200009","org":"https://science.seoul.go.kr/special/special/read?menuId=67\u0026progMstId=2438"},{"title":"[강서구] 2026 마곡위시빌리지","code":"축제-자연/경관","gu":"강서구","place":"마곡문화거리(발산역 1번 출구 앞 광장)","date":"2026-11-27~2026-12-28","time":"점등식 행사: 2026. 11. 27. 18:30~19:00 / 경관조성: 매일 17:00~22:00","start":1795705200000,"end":1798383600000,"lat":37.559182,"lng":126.83752,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=0449aa10563b442c8a4bb7e5c4e87570\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160011\u0026menuNo=200010","org":"https://www.instagram.com/p/Dfl-WZSEf9_/?img_index=2"},{"title":"[아모레퍼시픽재단] 2026 장원(粧源) 특강","code":"교육/체험","gu":"용산구","place":"아모레퍼시픽 본사 2층 아모레홀","date":"2026-11-27~2026-12-11","time":"[1회차] 11.27. 17:00~19:00, [2회차] 12.11. 17:00~19:00","start":1795705200000,"end":1796914800000,"lat":37.528791,"lng":126.968674,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=8efe0f5ee90e4c6c9eae00b505b6cc5d\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160299\u0026menuNo=200011","org":"https://www.instagram.com/p/Df8jbLKmH5f/?utm_source=ig_web_copy_link\u0026lqvp=MzRlODBiNWFlZA==\u0026avpt=MzRlODBiNWFlZA=="},{"title":"이미리 개인전 [찰나의 공명]","code":"전시/미술","gu":"중구","place":"와이아트 갤러리","date":"2026-11-27~2026-12-07","time":"평일 11:00~19:00 / 토요일 12:00~18:00 / 일요일 휴무","start":1795705200000,"end":1796569200000,"lat":37.562382,"lng":126.991643,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=3f9e6e4b4b9c4b1086d7dcce11185e10\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160362\u0026menuNo=200009","org":"https://blog.naver.com/gu5658/224494643497"},{"title":"[서울시립미술관 서소문본관] 요모조모 이슬기","code":"전시/미술","gu":"중구","place":"서울시립미술관 서소문본관 1층 전시실","date":"2026-11-26~2027-02-28","time":"화-목 10:00~20:00 / 금 10:00~21:00 *상세 시간은 홈페이지 참고","start":1795618800000,"end":1803740400000,"lat":37.564106,"lng":126.973699,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=bd245910fb6b4757b46d634497cb3400\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160261\u0026menuNo=200009","org":"https://sema.seoul.go.kr/kr/whatson/exhibition/detail?exNo=1596752"},{"title":"언폴드엑스 2026 [리얼리티체크(Reality Check)]","code":"전시/미술","gu":"중구","place":"문화역서울284","date":"2026-11-26~2026-12-09","time":"11:00~19:00","start":1795618800000,"end":1796742000000,"lat":37.556058,"lng":126.972116,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=5d347245a5534a3d9a5252eb5bddeb70\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160179\u0026menuNo=200009","org":" https://unfoldx.org/about/"},{"title":"[서울시립 사진미술관] 확산의 물결","code":"전시/미술","gu":"도봉구","place":"서울시립 사진미술관 2층","date":"2026-11-25~2027-03-21","time":"화-금 10:00~20:00 토·일·공휴일 10:00~18:00 (상세 관람시간 홈페이지 참조)","start":1795532400000,"end":1805554800000,"lat":37.655515,"lng":127.048948,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=d542a6a313664bb6bb2504ed4bbf103f\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160260\u0026menuNo=200009","org":"https://sema.seoul.go.kr/kr/whatson/exhibition/detail?exNo=1607817"},{"title":"[금천문화재단] 10월 문화가 있는 날 [공연에서 살아남기]","code":"클래식","gu":"금천구","place":"금천구립금나래도서관","date":"2026-11-25~2026-12-30","time":"수요일 16:00~17:00","start":1795532400000,"end":1798556400000,"lat":37.457066,"lng":126.896037,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=8368265dbafe416cbded69ed43300bef\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159903\u0026menuNo=200008","org":"https://geumcheonlib.seoul.kr/geumcheonlib/uce/programDetail.do?headerId=\u0026selfId=1090\u0026INST_CD=INST0003\u0026INST_GB=1\u0026idxNo=3842"},{"title":"이성용 개인전 [화 花 Flower]","code":"전시/미술","gu":"종로구","place":"CN갤러리","date":"2026-11-25~2026-12-06","time":"화-일요일 10:00~18:00","start":1795532400000,"end":1796482800000,"lat":37.580038,"lng":126.98194,"free":"무료","fee":"0원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=4dfd057c24ec4240b73400a1057ad125\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160293\u0026menuNo=200009","org":"https://archivist.kr/exi?m=gov\u0026i=1795434753"},{"title":"[충무아트센터] 뮤지컬 [레베카] ","code":"뮤지컬/오페라","gu":"중구","place":"충무아트센터 대극장","date":"2026-11-24~2027-03-14","time":"화·목 19:30┃수·금 14:30, 19:30┃토·공휴일 14:00, 19:00┃일 15:00(월 공연 없음)","start":1795446000000,"end":1804950000000,"lat":37.565941,"lng":127.014791,"free":"유료","fee":" VIP석 180,000원┃R석 150,000원 S석 120,000원┃A석 90,000원","target":"8세 이상 관람가","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=2fa31c1bd06e481bac65299745f44f42\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160321\u0026menuNo=200008","org":"https://www.caci.or.kr/product/ko/performance/2555"},{"title":"한국 근현대 미술거장 특별전 [100년의 울림]","code":"전시/미술","gu":"송파구","place":"더 갤러리 호수","date":"2026-11-24~2027-01-31","time":"화-일요일 10:00~19:00","start":1795446000000,"end":1801321200000,"lat":37.512297,"lng":127.107618,"free":"무료","fee":"0원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=082f03e442fb44358a949e09b9b5d16a\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160298\u0026menuNo=200009","org":"https://archivist.kr/exi?m=gov\u0026i=1795472053"},{"title":"[문화실험공간 호수] 2026 더 임팩트 청년예술인 공모전시 [흐르는 호수처럼]","code":"전시/미술","gu":"송파구","place":"문화실험공간 호수 2층 전시장","date":"2026-11-24~2026-12-06","time":"운영시간10:00~18:00  매주 월요일, 공휴일 휴관","start":1795446000000,"end":1796482800000,"lat":37.510318,"lng":127.101092,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=c9f3324aa0234a01a00e6d87b7f4bf38\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160200\u0026menuNo=200009","org":"https://blog.naver.com/exp_space_hosu/224475811633"},{"title":"FREE K-KIMCHI EXPERIENCE 외국인과 함께하는 서대문 역사·독립문영천시장 K-김치 체험투어","code":"교육/체험","gu":"서대문구","place":"독립문영천시장 및 서대문형무소 일대 / 서대문독립공원 등","date":"2026-11-23~2026-12-05","time":"11월27일, 28일, 29일 단3일간 11:50~15:00","start":1795359600000,"end":1796396400000,"lat":37.57441,"lng":126.95775,"free":"무료","fee":null,"target":"외국인 누구나 사전 신청자에 한해 1회당 30명 한정","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=1fd30e0dac6c4a69958298c9e4b36445\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160285\u0026menuNo=200011","org":"https://blog.naver.com/yc_mk/224487674121"},{"title":"[서울시어울림플라자] 문화예술 북토크 《마주 바라보기》","code":"콘서트","gu":"강서구","place":"서울시 어울림플라자 B동 지하 1층 공연장","date":"2026-11-21~2026-12-12","time":"프로그램별 상이","start":1795186800000,"end":1797001200000,"lat":37.553515,"lng":126.86145,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=a0860d400d464413949129f3a45c6a3d\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160130\u0026menuNo=200008","org":"https://seouleoullim.or.kr/site/board/board-view?id=728\u0026board_type=notice"},{"title":"아직 굳게 밟히기에는 땅의 흙이 흩날린다","code":"전시/미술","gu":"용산구","place":"한익환서울아트박물관 1층","date":"2026-11-21~2026-12-11","time":"10:00~18:00, 매주 일, 월 휴무","start":1795186800000,"end":1796914800000,"lat":37.538028,"lng":127.004991,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=1388df91c3034c35bc7d7f0dd3694d4d\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160289\u0026menuNo=200009","org":"https://www.instagram.com/_the.soil.scatters?utm_source=ig_web_button_share_sheet\u0026jplx=ZDNlZDc0MzIxNw=="},{"title":"[서울갤러리] 내친구서울관 기획전시 《서울탐험대》","code":"전시/미술","gu":"중구","place":"서울시청 지하1층 내친구서울관 1/2관 사이 로비","date":"2026-11-20~2027-02-28","time":"월-목 9:00~19:00, 금-토 9:00~21:00","start":1795100400000,"end":1803740400000,"lat":37.566371,"lng":126.977918,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=5c1bc81279c747ffaf6193135a57c7c6\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160249\u0026menuNo=200009","org":"https://www.seoul.go.kr/seoulgallery/www/bbs/view.do?key=2509020018\u0026pstSn=881"},{"title":"[서울시립과학관] 2026년 기관협력 특별전 [가장 긴, 시작 The Longest Beginning]","code":"전시/미술","gu":"중구","place":"동대문디자인플라자(DDP) 뮤지엄 3층 둘레길 갤러리","date":"2026-11-20~2027-01-29","time":"10:00~20:00 (월요일 휴관)","start":1795100400000,"end":1801148400000,"lat":37.567357,"lng":127.00978,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=7f854867582f42d895c22bd59f6e1329\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160197\u0026menuNo=200009","org":"https://science.seoul.go.kr/special/special/read?menuId=67\u0026progMstId=2422"},{"title":"[문화실험공간 호수] 12월 월간 호수랩: 호수의 연말선물","code":"교육/체험","gu":"송파구","place":"문화실험공간 호수 ","date":"2026-11-20~2026-12-31","time":"프로그램별 상이","start":1795100400000,"end":1798642800000,"lat":37.510318,"lng":127.101092,"free":"무료","fee":"(소정의 재료비가 부과될 수 있음)","target":"프로그램별 상이","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=944b8e51f37a4150b7c1d20b26bbca34\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160206\u0026menuNo=200011","org":"https://blog.naver.com/exp_space_hosu/224474314422"},{"title":"[서울역사박물관] 2026 제12회 유럽영화제 - 과거의 기억, 미래의 비전","code":"영화","gu":"종로구","place":"서울역사박물관 야주개홀","date":"2026-11-20~2026-12-06","time":"개막식: 17:30 / 매주 금: 16:00, 19:00 / 매주 토,일: 13:00, 16:00, 19:00","start":1795100400000,"end":1796482800000,"lat":37.570508,"lng":126.970524,"free":"무료","fee":null,"target":"제한없음","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=afd90fe492be4efbad268a911cab2a0b\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160230\u0026menuNo=200013","org":"https://museum.seoul.go.kr/www/board/NR_boardView.do?actionMethod=\u0026sortName=\u0026searchVal=\u0026actionUri=\u0026bbsCd=1018\u0026endDt=\u0026searchKey=TITLE___1002\u0026sso=ok\u0026regPwd=N\u0026pageType=\u0026sortOrder=\u0026startDt=\u0026rssYn=\u0026currentPage=\u0026seq=20261103105242973\u0026ctgCd=\u0026showSummaryYn=N"},{"title":"[광화문광장] 2026 빛모락 스토리투어","code":"교육/체험","gu":"종로구","place":"광화문 라운지","date":"2026-11-20~2026-12-05","time":"상세 시간내용 참조","start":1795100400000,"end":1796396400000,"lat":37.571623,"lng":126.976788,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=879de08516ab454e8a79afb5e0a2e544\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160256\u0026menuNo=200011","org":"https://gwanghwamun.seoul.go.kr/ghm/event/ghm/detail.do?mid=1015\u0026srchYmd=2026-11-18\u0026srchType=\u0026keyword=\u0026pageNo=1\u0026eventSn=1452"},{"title":"2026 청와대 사랑채 국민화합 체험형 문화프로그램 [배우와 함께하는 참여형 전시 투어]","code":"교육/체험","gu":"종로구","place":"청와대 사랑채 1층","date":"2026-11-18~2026-12-13","time":"11:00~17:00 (프로그램별 상이)","start":1794927600000,"end":1797087600000,"lat":37.582545,"lng":126.973059,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=a31e7658d4524478a7af619e917d2ac5\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160146\u0026menuNo=200011","org":"https://booking.naver.com/booking/12/bizes/695630"},{"title":"[마포구립서강도서관] 11-12월/성인메이킹 [오일파스텔로 그리는 따뜻한 하루] / Book Cx클래스","code":"교육/체험","gu":"마포구","place":"서강도서관 3층 Book C","date":"2026-11-18~2026-12-09","time":"매주 수요일 19:00 - 21:00","start":1794927600000,"end":1796742000000,"lat":37.547735,"lng":126.932062,"free":"무료","fee":null,"target":"성인 8명","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=a0254824b4c443a98ff18ce14dd2da92\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159968\u0026menuNo=200011","org":"https://mplib.mapo.go.kr/sglib/MENU1199/PGM3028/eventDetail.do?currentPageNo=1\u0026eventSn=13628"},{"title":"[세종뮤지엄갤러리] 최은정 기획초대전","code":"전시/미술","gu":"광진구","place":"세종뮤지엄갤러리 2관","date":"2026-11-18~2026-12-01","time":"9:30~17:00 (16시30분까지 입장가능)","start":1794927600000,"end":1796050800000,"lat":37.551609,"lng":127.073184,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=13da543df373418381e8dd63e70a947a\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160247\u0026menuNo=200009","org":"https://www.instagram.com/p/Df59SUHGVWX/"},{"title":"[청계천박물관] 도시의 경계, 중랑천","code":"전시/미술","gu":"성동구","place":"청계천박물관 기획전시실","date":"2026-11-17~2027-03-28","time":"화-일요일 9:00~18:00 *17:30 입장마감 / 휴관일: 월요일, 1월 1일","start":1794841200000,"end":1806159600000,"lat":37.571266,"lng":127.035043,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=e96dc05c1f0743608cb18f5b7d23d6ff\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160328\u0026menuNo=200009","org":"https://museum.seoul.go.kr/cgcm/board/NR_boardView.do?bbsCd=1002\u0026seq=20261102161113083"},{"title":"[서울역사박물관] 다시 모은 조각들, 인사동의 시간","code":"전시/미술","gu":"종로구","place":"인사도시유적전시관 기획전시실","date":"2026-11-17~2027-03-28","time":"9:00~18:00(입장마감 17:30)","start":1794841200000,"end":1806159600000,"lat":37.570785,"lng":126.986199,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=03d0141078a04b3eb04e310436c5e1cc\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160152\u0026menuNo=200009","org":"https://museum.seoul.go.kr/www/board/NR_boardView.do?sortName=\u0026q_listType=THUMBNAIL\u0026searchVal=\u0026bbsCd=1002\u0026endDt=\u0026searchKey=TITLE___1002\u0026sso=ok\u0026regPwd=N\u0026museumCd=\u0026pageType=\u0026sortOrder=\u0026q_exhSttus=next\u0026startDt=\u0026currentPage=\u0026seq=20261106093257087\u0026ctgCd=\u0026showSummaryYn=N"},{"title":"[서울백제어린이박물관] 특별전시 [DIMA: 아기 매머드 디마와 함께하는 빙하기 탐험]","code":"전시/미술","gu":"송파구","place":"서울백제어린이박물관 ","date":"2026-11-17~2027-03-07","time":"화-금 9:00~18:00, 주말 및 공휴일(사전예약)","start":1794841200000,"end":1804345200000,"lat":37.523991,"lng":127.124412,"free":"무료","fee":null,"target":"어린이를 동반한 전 연령","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=cbd1a1ca16dc44509901f837bfd5d6af\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160158\u0026menuNo=200009","org":"https://baekjemuseum.seoul.go.kr/dreamvillage/board/notice/index.jsp?boardid=SDM0401000000\u0026mmode=content\u0026mpid=SDM0401000000\u0026skin=notice\u0026pid=23671\u0026pg=1\u0026cpage=1"},{"title":"[서울아트책보고] 큐레이션 서가 5기 [선물을 고르는 기분]","code":"전시/미술","gu":"구로구","place":"서울아트책보고 예술책방","date":"2026-11-17~2027-02-28","time":"10:00~19:00","start":1794841200000,"end":1803740400000,"lat":37.498213,"lng":126.867089,"free":"무료","fee":null,"target":"시민 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=a8592d3e106442689ddb6bab70cbc807\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160259\u0026menuNo=200009","org":"https://artbookbogo.kr/seoul/menu/10045/program/30009/cultureDetail.do?currentPageNo=1\u0026cultureIdx=28757\u0026cultureTypeCdArr=EXHB\u0026searchCultureTypeCd=\u0026searchOperStatusCd=VALID"},{"title":"[B the B] 1159X FUTURE BEAUTY LAB","code":"전시/미술","gu":"중구","place":"비더비 DOWN-TOWN (서울시 중구 을지로 281, DDP마켓 지하 2층)","date":"2026-11-16~2026-12-20","time":"매일, 12:00~20:00","start":1794754800000,"end":1797692400000,"lat":37.568045,"lng":127.01089,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=80f9357666454ddbbdc8b16bfe5d138f\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160331\u0026menuNo=200009","org":"https://btheb.sba.kr/sub/ongoing.php"},{"title":"권순창 2026 초대전 ","code":"전시/미술","gu":"중구","place":"갤러리제이원 서울 1,2F","date":"2026-11-16~2026-12-02","time":"월-금 12:00~19:00, 토 11:00~17:00 (일)휴무","start":1794754800000,"end":1796137200000,"lat":37.582561,"lng":126.980738,"free":"무료","fee":null,"target":"전체관람","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=3cdc953f9139465e8d21bee213dacf5c\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160193\u0026menuNo=200009","org":"https://www.galleryjone.com/211"},{"title":"[성북문화예술교육센터] 2026 성북문화예술교육센터 [오늘도 예술로 겨울시즌]","code":"교육/체험","gu":"성북구","place":"성북문화예술교육센터","date":"2026-11-14~2026-12-19","time":"프로그램별 상이","start":1794582000000,"end":1797606000000,"lat":37.610241,"lng":127.04979,"free":"무료","fee":"무료","target":"누구나 (프로그램별 상이-영유아/초등/청소년,성인)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=e7bb2790368a4f76ae95981e93c937c3\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160143\u0026menuNo=200011","org":"https://scae.sbculture.or.kr/"},{"title":"[쿼드, 연극의 질문들] 화염","code":"연극","gu":"종로구","place":"서울문화재단 대학로극장 쿼드","date":"2026-11-14~2026-12-06","time":"평일 19:30, 주말 15:00 *11.14(토) 18:00 공연 (월 공연없음)","start":1794582000000,"end":1796482800000,"lat":37.583699,"lng":127.003717,"free":"유료","fee":"전석 50,000원","target":"누구나 (만 16세(고등학생)이상)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=ec74c0f374a14d06a224ad015a2646f3\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159620\u0026menuNo=200008","org":"https://www.quad.or.kr/product/performance/1278"},{"title":"[보시기에 좋았더라 ···KI TOV]  조미경 초대 개인전 ","code":"전시/미술","gu":"종로구","place":"서울아트센터 도암 3층 도암갤러리","date":"2026-11-12~2026-12-12","time":"화-토 10:00~18:00 (일, 월, 공휴일 휴관)","start":1794409200000,"end":1797001200000,"lat":37.606033,"lng":126.969043,"free":"무료","fee":null,"target":"전체 관람가","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=ecfd15fc0a7b4f9c836bc3ec6ef9ee5d\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160142\u0026menuNo=200009","org":"https://doam.me/Exhibition_Information/?q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9\u0026bmode=view\u0026idx=175286337\u0026t=board"},{"title":"[서울영화센터 x 럭키비디오스토어] LVS MOVIE CLUB - mini- 청년독립영화 미니상영회","code":"영화","gu":"중구","place":"서울영화센터 4층 시네마라운지","date":"2026-11-11~2026-12-23","time":"매주 수요일 17:00~18:00 / 18:00~19:00","start":1794322800000,"end":1797951600000,"lat":37.564162,"lng":126.992109,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=1061776594f6466e8b7fbf68fc5b379a\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160216\u0026menuNo=200013","org":"https://www.seoulfilmcenter.com/evnt/view.do?evntSn=2611090001\u0026key=2508270012\u0026pageIndex=1\u0026sw=\u0026sc_sttsCd=\u0026sc_wDateS=\u0026sc_wDateE="},{"title":"호상근 개인전 [The Seat]","code":"전시/미술","gu":"강남구","place":"오에이오에이","date":"2026-11-11~2026-12-19","time":"수-토요일 12:00~18:00","start":1794322800000,"end":1797606000000,"lat":37.500044,"lng":127.057073,"free":"무료","fee":"0원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=bda1b58d1cc44da79ac843a4c10741be\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160204\u0026menuNo=200009","org":"https://archivist.kr/exi?m=gov\u0026i=1794572495"},{"title":"해요 개인전 [Duologue]","code":"전시/미술","gu":"종로구","place":"갤러리 지우헌","date":"2026-11-11~2026-12-12","time":"10:00~18:00, 화-토요일 운영","start":1794322800000,"end":1797001200000,"lat":37.583383,"lng":126.982999,"free":"무료","fee":null,"target":"누구나(단, 어린이는 보호자 동반 시 가능)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=e4fbedd5bb294f9bbea4c81641890286\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160136\u0026menuNo=200009","org":"https://service.designhouse.co.kr/indexmain/view?idx=1390"},{"title":"[서울시평생교육진흥원] 서울시민대학 [웰니스 학습라운지 다감] 개관 및 시범 프로그램 운영","code":"교육/체험","gu":"관악구","place":"서울시민대학 다시가는 캠퍼스 별관","date":"2026-11-09~2026-12-05","time":"월 14:00~18:00 · 화 10:00~18:00 · 수~금 10:00~21:00 · 토 10:00~14:00","start":1794150000000,"end":1796396400000,"lat":37.472218,"lng":126.958335,"free":"무료","fee":"무료","target":"서울 시민 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=960625a039f742eb80d3d758888fae18\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159997\u0026menuNo=200011","org":"https://sll.seoul.go.kr/main/doMainView.do?main_se=ssu"},{"title":"[서울시립미술관 서소문본관] 2026 SeMA 11월 외국어 전시해설","code":"교육/체험","gu":"종로구","place":"서울시립미술관 서소문본관 2층 가나아트컬렉션 전시실/상설 전시실","date":"2026-11-07~2026-12-06","time":"상세 시간내용 참조","start":1793977200000,"end":1796482800000,"lat":37.564106,"lng":126.973699,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=45a2f9b49180477fadd6be58bda91d90\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160271\u0026menuNo=200011","org":"https://sema.seoul.go.kr/kr/whatson/education/detail?acadmyEeNo=1593364"},{"title":"[서울시립 미술아카이브] 개도치 판화 공방","code":"교육/체험","gu":"종로구","place":"서울시립 미술아카이브 배움동 2층 모두의 교실","date":"2026-11-07~2026-12-06","time":"10:30~12:00, 13:30~15:00","start":1793977200000,"end":1796482800000,"lat":37.607801,"lng":126.971902,"free":"무료","fee":null,"target":"누구나 : 2~5인 가족 그룹","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=79545ff8a50a4ddeb4c9fba67707e434\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160270\u0026menuNo=200011","org":"https://sema.seoul.go.kr/kr/whatson/education/detail?acadmyEeNo=1602978"},{"title":"[서울생활사박물관] 육아 가족의 성장","code":"전시/미술","gu":"노원구","place":"서울생활사박물관 기획전시실","date":"2026-11-06~2027-03-28","time":"9:00~18:00 (입장마감 : 17:30)","start":1793890800000,"end":1806159600000,"lat":37.620174,"lng":127.076936,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=2c253e9b5b2d4d05af5e021559063d7b\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160144\u0026menuNo=200009","org":"https://museum.seoul.go.kr/sulm/board/NR_boardList.do?bbsCd=1002"},{"title":"켄지 사카이 [푸른 표면 장벽 Surface Tension of Blue]","code":"전시/미술","gu":"용산구","place":"INGAHEE","date":"2026-11-06~2026-12-03","time":"수-토요일 13:00~18:00","start":1793890800000,"end":1796223600000,"lat":37.541586,"lng":126.99302,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=c1f655c8afe54321be09831fbeb3668a\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160280\u0026menuNo=200009","org":"https://archivist.kr/exi?m=gov\u0026i=1794644804"},{"title":"[서울시립 서서울미술관] 2026 서서울미술관 뉴미디어 신진작가전 《탈피하지 못하는 뱀은》","code":"전시/미술","gu":"금천구","place":"서울시립 서서울미술관 1층 제3전시실","date":"2026-11-05~2027-02-28","time":"평일 10:00~19:00 / 주말(하절기) 10:00~19:00, (동절기) 10:00~18:00","start":1793804400000,"end":1803740400000,"lat":37.458075,"lng":126.894936,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=2217108ab60e445ea23979343e606c7a\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159988\u0026menuNo=200009","org":"https://sema.seoul.go.kr/kr/whatson/exhibition/detail?exNo=1604602"},{"title":"[서울시립미술관 서소문본관] 《린 허쉬만 리슨: 나의 [나]들》 전시 연계 강연","code":"교육/체험","gu":"중구","place":"서울시립미술관 서소문본관 지하1층 세마홀","date":"2026-11-04~2026-12-04","time":" 1회차 14:00~15:30 / 2회차 14:00~15:30","start":1793718000000,"end":1796310000000,"lat":37.564106,"lng":126.973699,"free":"무료","fee":null,"target":"성인 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=b9863608142c4c2a8479c3beefb12c09\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160075\u0026menuNo=200011","org":"https://sema.seoul.go.kr/kr/whatson/education/detail?acadmyEeNo=1600266"},{"title":"[서울공예박물관 어린이박물관] 《나무의 비밀》 - 소목장세미와 만나는 나무공예","code":"전시/미술","gu":"종로구","place":"교육동, 기타장소  3층 어린이박물관","date":"2026-11-03~2027-09-19","time":"매주 화-일요일, 일일 4회차 (10:00 / 13:10 / 14:50 / 16:30부터 80분간 이용)","start":1793631600000,"end":1821279600000,"lat":37.576648,"lng":126.983533,"free":"무료","fee":null,"target":"성인 보호자를 동반한 연나이 3~9세 어린이","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=5c84da024fc14095ae182a9ee42f4d0b\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160085\u0026menuNo=200009","org":"https://craftmuseum.seoul.go.kr/exhibit/plan/view/199"},{"title":"[서울시어울림플라자] 문화예술관 11~12월 문화예술 프로그램","code":"교육/체험","gu":"강서구","place":"서울시 어울림플라자 B동 지하 2층 문화예술관","date":"2026-11-03~2026-12-31","time":"프로그램별 상이","start":1793631600000,"end":1798642800000,"lat":37.553515,"lng":126.86145,"free":"유료","fee":"프로그램별 상이","target":"누구나(배리어프리)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=bc96771b3aba46adac54841b6cb9d09e\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160139\u0026menuNo=200011","org":"https://seouleoullim.or.kr/site/course/list?t=CT"},{"title":"[서울시립 북서울미술관] 《권병준: 내 마음속에 너는》 연계 〈미술관 학습 꾸러미〉","code":"교육/체험","gu":"노원구","place":"각 학급별로 진행","date":"2026-11-03~2026-12-13","time":"온라인교육","start":1793631600000,"end":1797087600000,"lat":37.64066,"lng":127.066866,"free":"무료","fee":null,"target":"중등학급","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=71d20955b0ae4e9e9ca5283347dbcaae\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160269\u0026menuNo=200011","org":"https://sema.seoul.go.kr/kr/whatson/education/detail?acadmyEeNo=1606965"},{"title":"[교보아트스페이스] 동양화에 기운 Hearts Inclined to Ink","code":"전시/미술","gu":"종로구","place":"교보아트스페이스","date":"2026-11-03~2026-12-13","time":"9:30~22:00","start":1793631600000,"end":1797087600000,"lat":37.570989,"lng":126.977918,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=7951b5354d1946df8576ae18328ac8c8\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160113\u0026menuNo=200009","org":"https://store.kyobobook.co.kr/culture/art-space/877"},{"title":"[서울시립 사진미술관] 포토 디스커버리 프로젝트 《기계적 시선: 접촉하여 보기》","code":"전시/미술","gu":"도봉구","place":"서울시립 사진미술관 1층 로비","date":"2026-10-28~2026-12-20","time":"화-금 10:00~20:00 토·일·공휴일 10:00~18:00 (상세 관람시간 홈페이지 참조)","start":1793113200000,"end":1797692400000,"lat":37.655515,"lng":127.048948,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=ac8e6722ff864f1c8f84cee71a3248fd\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159987\u0026menuNo=200009","org":"https://sema.seoul.go.kr/kr/whatson/exhibition/detail?exNo=1597041"},{"title":"[서울시] 서울시 공공미술 작품전시 《평화의 잔상》","code":"전시/미술","gu":"도봉구","place":"서울창포원 일대","date":"2026-10-24~2026-12-13","time":"연중무휴","start":1792767600000,"end":1797087600000,"lat":37.689539,"lng":127.047162,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=4288a41a51cd4153b5d35893ab719984\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159911\u0026menuNo=200009","org":"https://seoulismuseum.kr/"},{"title":"[서울아트책보고] 기획전시 《아트북 광장》","code":"전시/미술","gu":"구로구","place":" 서울아트책보고 중정 광장","date":"2026-10-23~2026-12-06","time":"10:00~19:00","start":1792681200000,"end":1796482800000,"lat":37.498213,"lng":126.867089,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=d9c549d144fc413f8cd03958dbd8337c\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160258\u0026menuNo=200009","org":"https://artbookbogo.kr/seoul/menu/10045/program/30009/cultureDetail.do?currentPageNo=1\u0026cultureIdx=28394\u0026cultureTypeCdArr=EXHB\u0026searchCultureTypeCd=\u0026searchOperStatusCd=VALID"},{"title":"[서울시립미술관 서소문본관] 린 허쉬만 리슨: 나의 [나]들","code":"전시/미술","gu":"중구","place":"서울시립미술관 서소문본관","date":"2026-10-21~2027-02-21","time":"화-목 10:00~20:00 / 금 10:00~21:00 *상세 시간은 홈페이지 참고","start":1792508400000,"end":1803135600000,"lat":37.564106,"lng":126.973699,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=8be072d96c9a429c80bc789679727b47\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159756\u0026menuNo=200009","org":"https://sema.seoul.go.kr/kr/whatson/exhibition/detail?exNo=1559068"},{"title":"[서울공예박물관] 공예동행@쇼윈도 #6. 실루엣 Silhouette","code":"전시/미술","gu":"종로구","place":"10:00~18:00 (평일, 주말 동일) 매주 금요일 21:00까지","date":"2026-10-21~2026-12-06","time":"전시3동  1층 쇼윈도 갤러리","start":1792508400000,"end":1796482800000,"lat":37.576648,"lng":126.983533,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=705198c3bf8542f495cef858d00ce51f\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160081\u0026menuNo=200009","org":"https://craftmuseum.seoul.go.kr/exhibit/plan/view/197"},{"title":"[서울기록원] 예술가들이 기록한 도시","code":"전시/미술","gu":"은평구","place":"서울기록원 2층 제2전시실","date":"2026-10-20~2029-08-31","time":"상설운영","start":1792422000000,"end":1882796400000,"lat":37.607551,"lng":126.934823,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=ca99afeb8a1e471abee1088b2583b9aa\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159917\u0026menuNo=200009","org":"https://archives.seoul.go.kr/exhibitions-programs/exhibitions/5980"},{"title":"한불수교 140주년 [기념에서 풍경으로 From Monument to Landscape]","code":"전시/미술","gu":"송파구","place":"소마미술관","date":"2026-10-17~2027-02-14","time":"화-일요일 10:00~18:00","start":1792162800000,"end":1802530800000,"lat":37.516921,"lng":127.118167,"free":"유료","fee":"3,000~5,000원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=5c44547e21374678b30b5a5886f40c57\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159976\u0026menuNo=200009","org":"https://archivist.kr/exi?m=gov\u0026i=1792833372"},{"title":"[소마미술관] 국립현대미술관미술은행 소장품기획전 《군락: 여섯 개의 뜰》","code":"전시/미술","gu":"송파구","place":"소마미술관 2관 기획전시실","date":"2026-10-09~2027-05-30","time":"화요일-일요일 10:00~18:00 / 월요일 휴관","start":1791471600000,"end":1811602800000,"lat":37.516921,"lng":127.118167,"free":"유료","fee":"8,000원 / *단체(20명이상) 할인: 50%","target":"누구","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=5b75eb5a5d864fbeb0319b68bf2c9c20\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159729\u0026menuNo=200009","org":"https://soma.kspo.or.kr/dspy/display/240"},{"title":"군락: 여섯 개의 뜰 Cluster: Six Scenes","code":"전시/미술","gu":"송파구","place":"소마미술관","date":"2026-10-09~2027-05-30","time":"화-일요일 10:00~18:00","start":1791471600000,"end":1811602800000,"lat":37.516921,"lng":127.118167,"free":"유료","fee":"3,000~5,000원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=46c0302026f341548529839e511bd2be\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160194\u0026menuNo=200009","org":"https://archivist.kr/exi?m=gov\u0026i=1793311494"},{"title":"[서울아트책보고] 기획전시 《아트북그라피: 예술과 출판이 교차하는 지형》","code":"전시/미술","gu":"구로구","place":"서울아트책보고 갤러리","date":"2026-10-07~2026-12-06","time":"10:00~19:00","start":1791298800000,"end":1796482800000,"lat":37.498213,"lng":126.867089,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=e8916a2b90d74f6dbb79ae3574b279a8\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159924\u0026menuNo=200009","org":"https://artbookbogo.kr/seoul/menu/10045/program/30009/cultureDetail.do?currentPageNo=1\u0026cultureIdx=28135"},{"title":"[은평역사한옥박물관] 전시 [한옥이 된 나무, 솔이]","code":"전시/미술","gu":"은평구","place":"은평역사한옥박물관 3층 기획전시실","date":"2026-10-01~2027-03-28","time":"10:00~18:00","start":1790780400000,"end":1806159600000,"lat":37.640401,"lng":126.938055,"free":"유료","fee":"성인 1천원, 학생 500원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=bf46f3934f5d426f9b8211394d72fbfb\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159673\u0026menuNo=200009","org":"https://museum.ep.go.kr/exhibit/special_scheduled.asp?page=v\u0026seq=34"},{"title":"[곰달래도서관] 2026년 4분기 정규강좌 안내","code":"교육/체험","gu":"강서구","place":"곰달래도서관 5층 문화강좌실 및 Zoom","date":"2026-10-01~2026-12-31","time":"프로그램별 상이","start":1790780400000,"end":1798642800000,"lat":37.52906,"lng":126.848898,"free":"유료","fee":"상세정보 참조","target":"프로그램 별 상이","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=0cd599cefece45e6a5489bd1206f4761\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159471\u0026menuNo=200011","org":"https://gdl.gangseo.seoul.kr/ApplyForPatricipate/LibCultureProgramList"},{"title":"[서울시어울림플라자] 문화예술관 10~12월 문화예술 프로그램","code":"교육/체험","gu":"강서구","place":"서울시 어울림플라자 B동 문화예술관","date":"2026-10-01~2026-12-31","time":"프로그램별 상이","start":1790780400000,"end":1798642800000,"lat":37.553515,"lng":126.86145,"free":"유료","fee":"프로그램별 상이","target":"누구나(배리어프리)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=1c49cc561cef4731abb9340dc9f02654\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159344\u0026menuNo=200011","org":"https://seouleoullim.or.kr/site/board/board-view?id=598\u0026board_type=notice"},{"title":"[마포구립서강도서관] 4분기/어린이갤러리 [단어수집가]","code":"전시/미술","gu":"마포구","place":"마포구립서강도서관 4층 어린이자료실","date":"2026-10-01~2026-12-31","time":"9:00 ~ 18:00","start":1790780400000,"end":1798642800000,"lat":37.547735,"lng":126.932062,"free":"무료","fee":null,"target":"어린이","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=4812e8fcf8f64cbe8765b4d2fe8ebf3c\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159701\u0026menuNo=200009","org":"https://mplib.mapo.go.kr/sglib/PGM3028/eventDetail.do?eventSn=13448"},{"title":"[서울공예박물관] 현대공예 기증특별전 [에퀴녹스 : 추분_춘분]","code":"전시/미술","gu":"종로구","place":"서울공예박물관 전시1동 3층 기획전시실","date":"2026-09-22~2027-03-07","time":"화-일 10:00~18:00 ※ 월 휴관, 9.15.(화)부터 화,수,금,토,일 21:00까지","start":1790002800000,"end":1804345200000,"lat":37.576648,"lng":126.983533,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=c2b1b7f717144ee7a5d287790d38e386\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159218\u0026menuNo=200009","org":"https://craftmuseum.seoul.go.kr/exhibit/plan/view/194"},{"title":"[서울디자인재단] 현대카드 컬처프로젝트 31 웨인 티보 전 [The Order of Things]","code":"전시/미술","gu":"중구","place":"DDP 뮤지엄 전시 1관","date":"2026-09-19~2027-02-21","time":"10:00~20:00","start":1789743600000,"end":1803135600000,"lat":37.567357,"lng":127.00978,"free":"유료","fee":"티켓별 상이(DDP 상세정 참고)","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=a9b98562f3fe451aa93842672b25f8e1\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159624\u0026menuNo=200009","org":"https://ddp.or.kr/index.html?menuno=230\u0026siteno=2\u0026bbsno=610\u0026boardno=15\u0026bbstopno=610\u0026act=view\u0026subno="},{"title":"2026 가을 기획전 [아름다운 기증, 소중한 모음Ⅴ]","code":"전시/미술","gu":"강남구","place":"경운박물관 1층 기획전시실","date":"2026-09-17~2026-12-19","time":"월-토요일 10:00~16:00","start":1789570800000,"end":1797606000000,"lat":37.487839,"lng":127.066045,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=96cc3bb9c83d4c9d8cf39c7bc493030c\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159711\u0026menuNo=200009","org":"https://kwmuseum.org/144"},{"title":"2026 문학 속 영화 투어","code":"교육/체험","gu":"서대문구","place":"서울시 전역","date":"2026-09-12~2026-12-05","time":"매주 토요일 10:00~13:00, 야간 16:00!17:00","start":1789138800000,"end":1796396400000,"lat":37.566371,"lng":126.977918,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=41658ef3afe648ad9d039c0dfb27a9d1\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159334\u0026menuNo=200011","org":"https://yeyak.seoul.go.kr/web/reservation/selectReservView.do?rsv_svc_id=S260917191614866382"},{"title":"[한성백제박물관] 2026년 하반기 주말가족교육 [찾아라! 백제 왕성 속 비밀들]","code":"교육/체험","gu":"송파구","place":"한성백제박물관 박물관 교육실","date":"2026-09-12~2026-12-05","time":"1회차 13:30~15:30/ 2회차 15:40~17:40","start":1789138800000,"end":1796396400000,"lat":37.515439,"lng":127.120889,"free":"무료","fee":null,"target":"초등학생 동반 가족","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=c31cfeff0cd24cfd9603be1f733925be\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159408\u0026menuNo=200011","org":"https://baekjemuseum.seoul.go.kr/module/index.jsp?boardid=a\u0026code=ED\u0026mmode=content\u0026mpid=SBM0402000000\u0026pid=23515"},{"title":"[서울아트책보고] 열람실 수장고 큐레이션 [하나의 이야기, 천의 얼굴 One Story, a Thousand Faces]","code":"전시/미술","gu":"구로구","place":"서울아트책보고 아트북열람실","date":"2026-09-08~2026-12-14","time":"10:00~18:00","start":1788793200000,"end":1797174000000,"lat":37.498213,"lng":126.867089,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=de1beb15863b41c28c834cca3292bc15\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159450\u0026menuNo=200009","org":"https://artbookbogo.kr/seoul/menu/10045/program/30009/cultureDetail.do?currentPageNo=1\u0026cultureIdx=26940"},{"title":"[서울식물원] 2026 서울식물원 기획전시 《다정한 균형: 서로를 비추는》 연계 어린이(가족) 대상 자율감상 프로그램 [마주 봄, 서로 봄: 식물원을 비추는 작품들]","code":"교육/체험","gu":"강서구","place":"서울식물원 식물문화센터 프로젝트홀2, 주제원, 온실, 마곡문화관","date":"2026-09-03~2027-05-16","time":"매주 화-일 | (1회차) 10:30~12:00, (2회차)14:00~15:30","start":1788361200000,"end":1810393200000,"lat":37.569657,"lng":126.835007,"free":"무료","fee":null,"target":"초등학생 어린이 동반가족(보호자 1명 이상 동반 필수)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=d481eceb6fde4e14a6c10fbc3f9d3abc\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159718\u0026menuNo=200011","org":"https://yeyak.seoul.go.kr/web/reservation/selectReservView.do?rsv_svc_id=S260918081141931556"},{"title":"[중랑아트센터] 미디어 체험전 [반짝 깜빡 사르르]","code":"전시/미술","gu":"중랑구","place":"중랑아트센터 실감미디어 전시실","date":"2026-09-02~2027-07-03","time":"화-토 10:00-17:30 ※ 일·월요일, 공휴일 휴무","start":1788274800000,"end":1814540400000,"lat":37.598333,"lng":127.091624,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=c36577024a704afbb8e7cb5ffce68a71\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159897\u0026menuNo=200009","org":"https://www.jnfac.or.kr/art/show/view/16602"},{"title":"[서울로봇인공지능과학관] 연장 운영 안내","code":"전시/미술","gu":"도봉구","place":"서울로봇인공지능과학관 1층 전시실만 해당(2~4층 제외)","date":"2026-09-02~2026-12-30","time":"매주 수요일 20:00 까지 (9,10,11월 마지막주 수요일은 전문가 강연으로 대체)","start":1788274800000,"end":1798556400000,"lat":37.655584,"lng":127.049506,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=d21cac153c15493cb42c13f03bcae1b2\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159433\u0026menuNo=200009","org":"https://science.seoul.go.kr/RAIM/bbsctt/view.do?menuTy=\u0026bbscttSn=2608300002\u0026sc_bbsctt_field_sn=0009\u0026sc_bbsctt_adit_iem_cn=\u0026key=2304100032\u0026sc_custom1=\u0026pageIndex=1\u0026orderBy=bbscttOrdr+desc\u0026sc=\u0026sw="},{"title":"[서울아트책보고] 민음사 편집자가 추천하는 우리 회사 숨은 명작 30","code":"전시/미술","gu":"구로구","place":"서울아트책보고 예술책방 내 팝업존","date":"2026-09-01~2026-12-27","time":"10:00~19:00","start":1788188400000,"end":1798297200000,"lat":37.498213,"lng":126.867089,"free":"무료","fee":null,"target":"시민 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=393877ef53864ef2ad7d2266685d5b0b\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159420\u0026menuNo=200009","org":"https://artbookbogo.kr/seoul/menu/10024/program/30009/cultureDetail.do?currentPageNo=2\u0026cultureIdx=26785\u0026searchCultureTypeCd=ALL\u0026searchOperStatusCd=ALL"},{"title":"[서울로봇인공지능과학관] 미디어파사드전시 [서울라임:로봇시티]","code":"전시/미술","gu":"도봉구","place":"서울로봇인공지능과학관 1층 및 정문 외관 ","date":"2026-08-28~2026-12-05","time":"매주 화-일요일 9-10월 20:00~22:00, 11-12월 19:00~21:00 (과학관 휴관일 제외)","start":1787842800000,"end":1796396400000,"lat":37.655584,"lng":127.049506,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=d69b5c0f64c949c3a57da6461d4a81fc\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159385\u0026menuNo=200009","org":"https://science.seoul.go.kr/RAIM/bbsctt/view.do?bbscttSn=2608280001\u0026key=2304100032"},{"title":"[서울시립 미술아카이브] 26/27 레퍼런스 라이브러리 [책 생각들]","code":"교육/체험","gu":"종로구","place":"서울시립 미술아카이브 모음동 1층 레퍼런스 라이브러리","date":"2026-08-27~2027-06-20","time":"평일 10:00~20:00 / 주말(하절기) 10:00~19:00 (동절기) 10:00~18:00","start":1787756400000,"end":1813417200000,"lat":37.607801,"lng":126.971902,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=17428b96c2174121b5f47c7c6e9082ca\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159462\u0026menuNo=200011","org":"https://sema.seoul.go.kr/kr/whatson/event/detail?evtNo=1583169"},{"title":"[서울시립 미술아카이브] 소장자료 기획전 [오윤]","code":"전시/미술","gu":"종로구","place":"서울시립 미술아카이브 모음동 1,2층","date":"2026-08-27~2027-02-14","time":"평일 10:00 ~ 20:00 / 주말(하절기) 10:00 ~ 19:00 (동절기) 10:00 ~ 18:00","start":1787756400000,"end":1802530800000,"lat":37.607801,"lng":126.971902,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=a829a1c2820447f5aaa9047dc613eeea\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159460\u0026menuNo=200009","org":"https://sema.seoul.go.kr/kr/whatson/exhibition/detail?exNo=1576838"},{"title":"[서울식물원] 2026 서울식물원 기획전시 《다정한 균형: 서로를 비추는》 연계 상설 프로그램 [사이를 잇는]","code":"교육/체험","gu":"강서구","place":"식물문화센터 프로젝트홀2, 주제원, 온실, 마곡문화관","date":"2026-08-25~2027-05-16","time":"10:00~17:00 (화-일)","start":1787583600000,"end":1810393200000,"lat":37.569657,"lng":126.835007,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=736866d212704b19a1e505035abbedaa\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159340\u0026menuNo=200011","org":"https://botanicpark.seoul.go.kr/front/lookaround/exhibit_view31.do"},{"title":"[서울문화재단] 2026 서울문화예술교육 프로그램 [모아, 담아] 2차","code":"교육/체험","gu":"종로구","place":"서울시내 전역","date":"2026-08-11~2026-12-31","time":"프로그램 별 상이","start":1786374000000,"end":1798642800000,"lat":37.583699,"lng":127.003717,"free":"무료","fee":null,"target":"유아, 아동·청소년, 성인 누구나 *프로그램 별 상이","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=713932a3c70640dd9e84d8c90fcacbe4\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159023\u0026menuNo=200011","org":"https://www.sfac.or.kr/opensquare/notice/notice_list.do?cbIdx=955\u0026bcIdx=138515\u0026type="},{"title":"[우리역사문화도서관] 생활의 지혜, 기초 한문 강독 [사자소학 四字小學]","code":"교육/체험","gu":"강동구","place":"우리역사문화도서관 강의실","date":"2026-08-07~2026-12-18","time":"매주 금요일 15:30-17:30","start":1786028400000,"end":1797519600000,"lat":37.533133,"lng":127.141309,"free":"무료","fee":null,"target":"성인","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=c61897dfbf884f82a2ca4f68325d12f5\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158855\u0026menuNo=200011","org":"https://blog.naver.com/woori-library/224359597417"},{"title":"[서울무형유산교육전시장] 2026년 2차 일반교육 모집안내(18주)","code":"교육/체험","gu":"종로구","place":"서울무형유산 교육전시장","date":"2026-08-01~2026-12-31","time":"프로그램 별 상이","start":1785510000000,"end":1798642800000,"lat":37.576935,"lng":126.991105,"free":"유료","fee":"강좌별 상이","target":"홈페이지 참고","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=6d9ed4c6c80d4f92b67f169b499a1ce3\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158477\u0026menuNo=200011","org":"https://seoulmaster.co.kr/bbs/board.php?bo_table=bbs1\u0026wr_id=220"},{"title":"[동작문화재단] 2026 상도어울마당 아트홀 하반기 정기 기획공연 [아트 박스 콘서트]","code":"콘서트","gu":"동작구","place":"상도어울마당 아트홀","date":"2026-07-29~2026-12-12","time":"수요일 19:00 또는 토요일 14:00 (프로그램별 상이)","start":1785250800000,"end":1797001200000,"lat":37.499255,"lng":126.940372,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=ed002abef6bd4d26a7ed545f9a4561b2\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158715\u0026menuNo=200008","org":"https://www.idfac.or.kr/bbs/board.php?bo_table=notice\u0026wr_id=444"},{"title":"[서울영화센터] 스마트폰으로 만드는 나만의 영화 - Ⅱ.프리프로덕션","code":"교육/체험","gu":"중구","place":"서울영화센터 7층 다목적실","date":"2026-07-18~2626-08-08","time":"매주 토요일 10:30 ~ 13:30","start":1784300400000,"end":20720242800000,"lat":37.564162,"lng":126.992109,"free":"유료","fee":"40,000원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=26e7844e4bcf468da603bae9774d5694\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158497\u0026menuNo=200011","org":"https://www.seoulfilmcenter.com/edu/view.do?eduSn=2606180001\u0026slctnYn=\u0026key=2508270013\u0026pageIndex=1\u0026sc_rcrtSttsCd=\u0026sw=\u0026sc_aDateS=\u0026sc_aDateE=\u0026sc_eDateS=\u0026sc_eDateE="},{"title":"[동작문화재단] 2026 까망돌어울마당 아트홀 하반기 정기 기획공연 [까망돌 칸타빌레]","code":"콘서트","gu":"동작구","place":"까망돌어울마당 아트홀","date":"2026-07-18~2026-12-09","time":"둘째주 수요일 19:00 또는 셋째주 토요일 14:00(프로그램 별 상이)","start":1784300400000,"end":1796742000000,"lat":37.50512,"lng":126.960611,"free":"무료","fee":"0","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=a4de3e9d2435423c8bd3df38acba3622\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158401\u0026menuNo=200008","org":"https://www.idfac.or.kr/bbs/board.php?bo_table=notice\u0026wr_id=443"},{"title":"대학로1등 판타지코믹연극 [타임]","code":"연극","gu":"종로구","place":"대학로스타릿홀 5층","date":"2026-07-15~2026-12-31","time":"화,목 15:00, 17:30 수,금 17:00, 19:30 \t토 13:30, 15:30, 17:30 일 14:00, 16:00","start":1784041200000,"end":1798642800000,"lat":37.580972,"lng":127.003528,"free":"유료","fee":"프리뷰예매 1인당 15,000원","target":"8세 이상","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=415b27406ee0410a96615f543202602b\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158165\u0026menuNo=200008","org":"https://booking.naver.com/booking/12/bizes/1669303"},{"title":"[동작문화재단] 2026 본동어울마당 아트홀 하반기 정기 기획공연 [본동 세레나데]","code":"콘서트","gu":"동작구","place":"본동어울마당 아트홀","date":"2026-07-15~2026-12-16","time":"둘째주 수요일 19:00 또는 셋째주 토요일 14:00(프로그램 별 상이)","start":1784041200000,"end":1797346800000,"lat":37.510531,"lng":126.956895,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=4a60d747b84944d28ff605b182ac1d9f\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158785\u0026menuNo=200008","org":"https://www.idfac.or.kr/bbs/board.php?bo_table=notice\u0026wr_id=445"},{"title":"[서울상상나라] 그림책 작업실: 사소하고 특별한","code":"전시/미술","gu":"광진구","place":"서울상상나라 B1 기획전시실","date":"2026-07-04~2027-12-31","time":"10:00~17:00, 매일 ※매주 월요일 휴관","start":1783090800000,"end":1830178800000,"lat":37.55055,"lng":127.077569,"free":"무료","fee":"무료(입장료 4,000원 별도)","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=d7fb4b799ec945e8a2f7009bc7da234b\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158491\u0026menuNo=200009","org":"https://www.seoulchildrensmuseum.org/display/displayExhibition28.do"},{"title":"[서울역사박물관] 태화관_시간을 잇는 공간","code":"전시/미술","gu":"종로구","place":"공평도시유적전시관 기획전시실","date":"2026-06-26~2027-03-07","time":"9:00 ~ 18:00 (입장마감 : 17:30)","start":1782399600000,"end":1804345200000,"lat":37.571891,"lng":126.983388,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=ce0c0494297949a38bb5e2106bd16fbb\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158657\u0026menuNo=200009","org":"https://museum.seoul.go.kr/www/board/NR_boardView.do?sortName=\u0026q_listType=THUMBNAIL\u0026searchVal=\u0026bbsCd=1002\u0026endDt=\u0026searchKey=TITLE___1002\u0026sso=ok\u0026regPwd=N\u0026museumCd=\u0026pageType=\u0026sortOrder=\u0026q_exhSttus=next\u0026startDt=\u0026currentPage=\u0026seq=20260623170800431\u0026ctgCd=\u0026showSummaryYn=N"},{"title":"[서울시립 북서울미술관] 유휴공간 전시 《보편타당한 당신 - 심이다은》","code":"전시/미술","gu":"노원구","place":"서울시립 북서울미술관 2층 유휴공간 라운지 2, 3","date":"2026-06-25~2027-04-11","time":"화-목 10:00~20:00, 금 10:00~21:00 주말 및 공휴일 10:00~19:00(상세 시간 홈페이지 참조)","start":1782313200000,"end":1807369200000,"lat":37.64066,"lng":127.066866,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=91e5b3cca3f5406cb7a8c0d441349b8f\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158239\u0026menuNo=200009","org":"https://sema.seoul.go.kr/kr/whatson/exhibition/detail?exNo=1549929"},{"title":"[서울식물원] 2026 서울식물원 기획전시 《다정한 균형: 서로를 비추는》","code":"전시/미술","gu":"강서구","place":"식물문화센터 프로젝트홀2, 주제원, 온실, 마곡문화관","date":"2026-06-23~2027-05-16","time":"평시 9:30~18:00(17:00 입장 마감) 동절기 9:30~17:00(16:00 입장 마감)","start":1782140400000,"end":1810393200000,"lat":37.569657,"lng":126.835007,"free":"유료","fee":"입장료 별도","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=f58a4482c9fc4a3faa24ef90fd63dda0\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158400\u0026menuNo=200009","org":"https://botanicpark.seoul.go.kr/front/board/newsView.do?sn=19181\u0026searchCondition=\u0026searchKeyword=\u0026pageIndex=1"},{"title":"[서울우리소리박물관] 2026 서울우리소리박물관 기획전 [다시, 아리랑]","code":"전시/미술","gu":"종로구","place":"서울우리소리박물관 기획전시실(별채)","date":"2026-06-18~2027-05-30","time":"9:00 ~ 18:00 화 - 일요일(입장 마감 17:30)","start":1781708400000,"end":1811602800000,"lat":37.577158,"lng":126.989622,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=4277bcac1a50437682bd95e3987745ce\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158406\u0026menuNo=200009","org":"https://museum.seoul.go.kr/sekm/front/display/specialView.do?currentPage=1\u0026search_query=\u0026e_id=131\u0026e_cd=3\u0026locale=KO"},{"title":"[서울시립미술관] 2026 찾아가는 미술감상 교실","code":"교육/체험","gu":"중구","place":"신청기관이 제공하는 강의공간","date":"2026-06-15~2026-12-31","time":"각 강의별 소요시간 120분","start":1781449200000,"end":1798642800000,"lat":37.564106,"lng":126.973699,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=6ebc78e9cd3e498489f926dae7aa0e7e\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158310\u0026menuNo=200011","org":"https://sema.seoul.go.kr/kr/whatson/education/detail?acadmyEeNo=1550659"},{"title":"[서울시립 북서울미술관] 권병준: 내 마음속에 너는","code":"전시/미술","gu":"노원구","place":"서울시립 북서울미술관 지하 1층 전시실 5, 6","date":"2026-06-11~2027-05-16","time":"화-목 10:00~20:00, 금 10:00~21:00 주말 및 공휴일 10:00~19:00(상세 시간 홈페이지 참조)","start":1781103600000,"end":1810393200000,"lat":37.64066,"lng":127.066866,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=b719788b82ac44859e6fbcd9e8e58b89\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158044\u0026menuNo=200009","org":"https://sema.seoul.go.kr/kr/whatson/exhibition/detail?exNo=1538201"},{"title":"[서울영화센터] 단체관람 할인 안내","code":"영화","gu":"중구","place":"서울영화센터 상영관 1,2,3","date":"2026-06-11~2026-12-31","time":"프로그램별 상이","start":1781103600000,"end":1798642800000,"lat":37.564162,"lng":126.992109,"free":"유료","fee":"일반 7000원 / 단체관람(10인 이상) 5000원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=2a8cc3a60a454fb6a523eb23015d0f05\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158225\u0026menuNo=200013","org":"https://www.seoulfilmcenter.com/index.do"},{"title":"팔색찬란 - K로 가득한 지역","code":"전시/미술","gu":"종로구","place":"청와대 사랑채 1층","date":"2026-06-04~2026-12-31","time":"09:00 ~ 18:00 (화요일 휴관)","start":1780498800000,"end":1798642800000,"lat":37.582545,"lng":126.973059,"free":"무료","fee":null,"target":"내외국인 남녀노소 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=ed98d4bdc198459f97fac9b0b43477ea\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158419\u0026menuNo=200009","org":"https://cwdsarangchae.kr/ko/board/specialexhibition/current/detail.kto?searchNo=3598"},{"title":"[마포문화재단] 제11회 마포 M 클래식 축제","code":"축제-문화/예술","gu":"마포구","place":"마포아트센터 아트홀맥, 플레이맥","date":"2026-06-04~2026-12-23","time":"프로그램별 상이","start":1780498800000,"end":1797951600000,"lat":37.549873,"lng":126.945587,"free":"유료","fee":"프로그램별 상이","target":"8세이상 관람가능","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=9cea0757d5c74a81a43ecbbcb5c29b33\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158568\u0026menuNo=200010","org":"https://www.mfac.or.kr/festival/mpf_info2026.jsp"},{"title":"[서울문화예술교육센터강북] 상설프로젝트 [일상의 무대] 체험 전시 및 연계 워크숍","code":"교육/체험","gu":"강북구","place":"서울문화예술교육센터 강북 1층 예술도담","date":"2026-05-15~2027-03-31","time":"화-일 10:00~18:00","start":1778770800000,"end":1806418800000,"lat":37.619555,"lng":127.017722,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=29a3ca1518a540c1a80d4df817752b32\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=157809\u0026menuNo=200011","org":"https://www.sfac.or.kr/opensquare/notice/notice_list.do?cbIdx=955\u0026bcIdx=138037\u0026type="},{"title":"[종로문화재단] 2026 박노수미술관 작가 협업전시 [향, 산수를 물들이다]","code":"전시/미술","gu":"종로구","place":"종로구립 박노수미술관","date":"2026-05-15~2026-12-06","time":"매주 화 - 일 10:00~18:00 (17:30까지 입장가능)","start":1778770800000,"end":1796482800000,"lat":37.581319,"lng":126.966819,"free":"유료","fee":"어른: 3,000원, 청소년: 1,800원, 어린이: 1,200원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=5f03761607dd4fe69af0fc1fa4ed6490\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=157807\u0026menuNo=200009","org":"https://www.jfac.or.kr/site/main/program/perf_exhi_list_view?pgIdx=2702"},{"title":"[숙명여자대학교 정영양자수박물관] 이음-확장","code":"전시/미술","gu":"용산구","place":"숙명여자대학교 르네상스플라자 1층","date":"2026-05-04~2026-12-30","time":"월-금 10:00~17:00 / 주말, 공휴일 휴관","start":1777820400000,"end":1798556400000,"lat":37.543832,"lng":126.965458,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=52e233b5ee53432ba09471c9763c93ef\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=159358\u0026menuNo=200009","org":"https://home.sookmyung.ac.kr/chungyoungyang/6797/subview.do?enc=Zm5jdDF8QEB8JTJGYmJzJTJGY2h1bmd5b3VuZ3lhbmclMkY4NjQlMkYyMTYxOTAlMkZhcnRjbFZpZXcuZG8lM0ZwYWdlJTNEMSUyNnNyY2hDb2x1bW4lM0QlMjZzcmNoV3JkJTNEJTI2YmJzQ2xTZXElM0QlMjZiYnNPcGVuV3JkU2VxJTNEJTI2cmdzQmduZGVTdHIlM0QlMjZyZ3NFbmRkZVN0ciUzRCUyNmlzVmlld01pbmUlM0RmYWxzZSUyNnBhc3N3b3JkJTNEJTI2"},{"title":"2026 서울거리공연 구석구석라이브","code":"콘서트","gu":"용산구","place":"공연별 상이","date":"2026-05-01~2026-12-31","time":"공연별 상이","start":1777561200000,"end":1798642800000,"lat":37.51775,"lng":126.958042,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=edccc8857cfe4ac1886089adadae554e\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=157655\u0026menuNo=200008","org":"https://seoulbusking.com/"},{"title":"[서울공예박물관] 공예협력전시 [안동별궁, 시간의 겹]","code":"전시/미술","gu":"종로구","place":"서울공예박물관 전시1동 3층 기획전시실","date":"2026-04-28~2027-08-29","time":"화 - 일 10:00~18:00 ※월요일 휴관, 금요일 21:00 까지 야간개관","start":1777302000000,"end":1819465200000,"lat":37.576648,"lng":126.983533,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=a1622fcb6e024123ac90f40cdc8e32fd\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=157420\u0026menuNo=200009","org":"https://craftmuseum.seoul.go.kr/exhibit/plan/view/184"},{"title":"[서울문화예술교육센터 서초] 상설 마티네콘서트 [스피리오 리사이틀]","code":"콘서트","gu":"서초구","place":"서울문화예술교육센터 서초 5층 서울체임버홀","date":"2026-04-07~2026-12-29","time":"매주 화요일 11:00~12:00 / 14:00~15:00","start":1775487600000,"end":1798470000000,"lat":37.504718,"lng":126.998308,"free":"무료","fee":null,"target":"만 7세 이상","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=dabb8b336d274f21be1328303901fd47\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=157017\u0026menuNo=200008","org":"https://www.sfac.or.kr/asa/edu/view.do?eduMstSeq=36695"},{"title":"[서울시립 북서울미술관] 유휴공간 전시 [몸을 위한 간주곡 ― 소목장세미]","code":"전시/미술","gu":"노원구","place":"서울시립 북서울미술관 1층 라운지 1","date":"2026-04-02~2027-05-30","time":"평일(화-금) 10:00~20:00, 주말 및 공휴일 10:00~19:00(상세 관람시간 홈페이지 참조)","start":1775055600000,"end":1811602800000,"lat":37.64066,"lng":127.066866,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=359ed2d7e71c43d9b9fe014008449cdd\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=157098\u0026menuNo=200009","org":"https://sema.seoul.go.kr/kr/whatson/exhibition/detail?exNo=1512457"},{"title":"[서울역사박물관] 2026년 [느낌있는 박물관] 중·고등학교 특수학급 기관 모집","code":"교육/체험","gu":"종로구","place":"서울역사박물관","date":"2026-04-01~2026-12-31","time":"수요일·목요일 10:00~12:00 / 14:00~16:00","start":1774969200000,"end":1798642800000,"lat":37.570508,"lng":126.970524,"free":"무료","fee":null,"target":"중ㆍ고등학교 특수학급 단체","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=f76ba86eca1b43ff935a895f5017bcfd\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156940\u0026menuNo=200011","org":"https://museum.seoul.go.kr/www/board/NR_boardView.do?q_applyState=- 전 체 -\u0026actionMethod=\u0026sortName=\u0026searchVal=\u0026actionUri=\u0026bbsCd=1005\u0026endDt=\u0026categoryVal=\u0026searchKey=\u0026sso=ok\u0026regPwd=N\u0026pageType=\u0026sortOrder=\u0026startDt=\u0026rssYn=\u0026currentPage=2\u0026seq=20260203111350005\u0026ctgCd=\u0026showSummaryYn=N"},{"title":"[서울시립과학관] 2026 고교탐구교실","code":"교육/체험","gu":"노원구","place":"서울시립과학관 1~4교육실","date":"2026-04-01~2026-12-31","time":"목요일 18:00~20:00, 토요일 10:00~12:00","start":1774969200000,"end":1798642800000,"lat":37.641994,"lng":127.077437,"free":"유료","fee":"강좌 당 40만원","target":"고등학생(단체)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=147f27a87e86495ea0c95b94be1e0544\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156520\u0026menuNo=200011","org":"https://science.seoul.go.kr/program/science/read?menuId=14\u0026progMstId=1720"},{"title":"[서울시립과학관] 2026 이공계 특화 진로 탐색","code":"교육/체험","gu":"노원구","place":"서울시립과학관 1~4교육실","date":"2026-04-01~2026-12-06","time":"토요일 10:00~12:00","start":1774969200000,"end":1796482800000,"lat":37.641994,"lng":127.077437,"free":"유료","fee":"강좌 당 40만원","target":"고등학교 단체(10~20명)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=9407318681064f028d407ee59a8d1f09\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156519\u0026menuNo=200011","org":"https://science.seoul.go.kr/program/science/read?menuId=14\u0026progMstId=1721"},{"title":"[서울시립과학관] 2026 과학테마교실","code":"교육/체험","gu":"노원구","place":"서울시립과학관 1~4교육실","date":"2026-04-01~2026-12-04","time":"수-금 10:00~11:40 / 14:00~15:40","start":1774969200000,"end":1796310000000,"lat":37.641994,"lng":127.077437,"free":"유료","fee":"강좌 당 25만원","target":"중~고등학교 단체(10~20명)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=4d91689512aa49c9b4ab277008c81d9d\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156523\u0026menuNo=200011","org":"https://science.seoul.go.kr/program/science/read?menuId=14\u0026progMstId=1725"},{"title":"[서울생활사박물관] 2026년 무브무브 나의 생활사 교육생 모집 (초등 3~4학년 학급단체)","code":"교육/체험","gu":"노원구","place":"서울생활사박물관","date":"2026-04-01~2026-12-02","time":"10:00~12:00","start":1774969200000,"end":1796137200000,"lat":37.620174,"lng":127.076936,"free":"무료","fee":null,"target":"초등학교 3~4학년 학급단체","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=6bbaf409b1094f6d869081497b8571b5\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156701\u0026menuNo=200011","org":"https://museum.seoul.go.kr/sulm/board/NR_boardList.do?bbsCd=1005"},{"title":"[서울문화재단] 2026 신당창작아케이드 [어쩌다 마주친 공예 in 노들섬]","code":"전시/미술","gu":"용산구","place":"노들섬 노들서가 내 아트스페이스 엣지 1층 (서울특별시 용산구 양녕로 445)","date":"2026-03-27~2026-12-31","time":"[2-11월] 화-일 10:00~20:00 / [3-10월] 화-금 10:00~21:00 / 주말·공휴일 10:00~22:00","start":1774537200000,"end":1798642800000,"lat":37.51775,"lng":126.958042,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=a8c296336d0f4398b55de07ad93424af\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=157363\u0026menuNo=200009","org":"https://www.sfac.or.kr/artspace/artspace/sindang_notice.do?bcIdx=137937"},{"title":"[서울역사박물관] 2026년 청소년 박물관 톡(TALK) 모집안내","code":"교육/체험","gu":"종로구","place":"서울역사박물관","date":"2026-03-24~2026-12-11","time":"2시간(조정 가능)","start":1774278000000,"end":1796914800000,"lat":37.570508,"lng":126.970524,"free":"무료","fee":null,"target":"중, 고등학교 1-3학년 단체(학급, 동아리 등)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=eca24afbbdb94aa9872d0473e2cc1590\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156976\u0026menuNo=200011","org":"https://museum.seoul.go.kr/www/board/NR_boardView.do?q_applyState=- 전 체 -\u0026actionMethod=\u0026sortName=\u0026searchVal=\u0026actionUri=\u0026bbsCd=1005\u0026endDt=\u0026categoryVal=\u0026searchKey=\u0026sso=ok\u0026regPwd=N\u0026pageType=\u0026sortOrder=\u0026startDt=\u0026rssYn=\u0026currentPage=2\u0026seq=20260309101139424\u0026ctgCd=\u0026showSummaryYn=N"},{"title":"융(C. G. Jung)과 함께 읽는 회복의 12단계 대장정","code":"교육/체험","gu":"종로구","place":"온라인 ZOOM 또는 자기사랑 세미나실","date":"2026-03-08~2027-01-31","time":"매주 일요일 14:00 ~ 15:30","start":1772895600000,"end":1801321200000,"lat":37.585178,"lng":126.997231,"free":"유료","fee":"10만원 (4주단위)","target":"만 19세 이상 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=3c8f9cad832647d6bd4111f8cfb41818\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156914\u0026menuNo=200011","org":"https://saip.or.kr/lecture/jung.php"},{"title":"[평화문화진지] 2026년 평화문화진지 정기 예술교육 프로그램 [예술 피움]","code":"교육/체험","gu":"도봉구","place":"평화문화진지 (서울특별시 도봉구 마들로 932)","date":"2026-03-07~2026-12-05","time":"프로그램 별 상이","start":1772809200000,"end":1796396400000,"lat":37.69078,"lng":127.046813,"free":"무료","fee":null,"target":"전 연링 (프로그램 별 상이)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=1225a58128ff48a0beb980324add7419\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156807\u0026menuNo=200011","org":"https://culturebunker.or.kr/archives/program/%ea%b5%90%ec%9c%a1-2026%eb%85%84-%ed%8f%89%ed%99%94%eb%ac%b8%ed%99%94%ec%a7%84%ec%a7%80-%ec%a0%95%ea%b8%b0%ec%98%88%ec%88%a0%ea%b5%90%ec%9c%a1%ed%94%84%eb%a1%9c%ea%b7%b8%eb%9e%a8-%e3%80%8e%ec%98%88"},{"title":"[서울시립 미술아카이브] 진로 탐색 [아하, 아카이브!]","code":"교육/체험","gu":"종로구","place":"서울시립 미술아카이브 배움동 2층 모두의 교실","date":"2026-03-06~2026-12-04","time":"9:00, 10:00, 11:00","start":1772722800000,"end":1796310000000,"lat":37.607801,"lng":126.971902,"free":"무료","fee":null,"target":"청소년","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=b96ec7a38f1f4c24b82bbe02af8d6b34\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156983\u0026menuNo=200011","org":"https://sema.seoul.go.kr/kr/whatson/education/detail?acadmyEeNo=1503890"},{"title":"[삼청각] 수요 상설 공연 [삼청일화예술단]","code":"국악","gu":"성북구","place":"삼청각 일화당","date":"2026-02-25~2026-12-30","time":"매주 수요일 18:30 ~ 20:35 (18:30 식사 / 19:30 공연)","start":1771945200000,"end":1798556400000,"lat":37.597282,"lng":126.983526,"free":"유료","fee":"80,000원 (VAT 포함) 공연 및 식사 포함","target":"전체관람가","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=8c585b9706324e5485f9c905b5f24bdc\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156402\u0026menuNo=200008","org":"http://www.samcheonggak.or.kr/view/%EC%88%98%EC%9A%94%EC%83%81%EC%84%A4"},{"title":"[서울우리소리박물관] 2026 자율학습 프로그램 [우리소리 친구들]","code":"교육/체험","gu":"종로구","place":"누마루 또는 교육실","date":"2026-02-09~2026-12-31","time":"시간 협의","start":1770562800000,"end":1798642800000,"lat":37.577158,"lng":126.989622,"free":"무료","fee":null,"target":"유아 및 어린이 단체","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=94d1c28647de4daf8f612b8fe830a020\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156746\u0026menuNo=200011","org":"https://museum.seoul.go.kr/sekm/front/edu/programView.do?currentPage=1\u0026search_query=\u0026e_id=125\u0026locale=KO\u0026typ="},{"title":"[마포구립서강도서관] 독서토론회 [2026년 목, 수다]","code":"기타","gu":"마포구","place":"마포구립서강도서관 3층 Book C","date":"2026-01-22~2026-12-24","time":"9:00 ~ 18:00","start":1769007600000,"end":1798038000000,"lat":37.547735,"lng":126.932062,"free":"무료","fee":null,"target":"일반 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=f0983e8cc8024af8bb7b9d953d7e0803\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156177\u0026menuNo=200013","org":"https://mplib.mapo.go.kr/sglib/PGM3028/eventDetail.do?eventSn=11491"},{"title":"[DDP] Dream in Light","code":"전시/미술","gu":"중구","place":"DDP 전면, 유구전시장 앞, 미래로 상부","date":"2026-01-09~2026-12-31","time":"18:00 ~ 22:00, 매 정각마다","start":1767884400000,"end":1798642800000,"lat":37.567357,"lng":127.00978,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=bfa59aa56eed4af8b441d88bad873037\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156491\u0026menuNo=200009","org":"https://ddp.or.kr/index.html?menuno=239\u0026siteno=2\u0026bbsno=721\u0026boardno=16\u0026bbstopno=721\u0026act=view\u0026subno="},{"title":"DDP 건축투어 2026","code":"교육/체험","gu":"중구","place":"DDP(동대문디자인플라자) / DDP 라운지 투어데스크(아트홀 1층 A3, A4)","date":"2026-01-02~2027-12-31","time":"1회차:10:30(한국어) / 2회차:14:30(영어) / 3회차:16:00(한국어)","start":1767279600000,"end":1830178800000,"lat":37.567357,"lng":127.00978,"free":"유료","fee":"일반 10,000원 / 국가유공자, 군인, 장애인 8,000원 / 어린이, 청소년 단체 5,000원","target":"성인, 어린이, 청소년","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=687b3c25e2e94dc9a9b8af5824a58ccc\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=158747\u0026menuNo=200011","org":"https://ddp.or.kr/index.html?menuno=797\u0026siteno=2\u0026bbsno=11\u0026boardno=145\u0026bbstopno=11\u0026act=view\u0026subno=1"},{"title":"[서울디자인재단] SUP 시민참여 프로그램 [자원순환 이야기]","code":"교육/체험","gu":"성동구","place":"서울새활용플라자 1층 새활용하우스","date":"2026-01-02~2026-12-31","time":"매주 화, 목, 토 10:00, 14:00 (※매주 일요일 휴관)","start":1767279600000,"end":1798642800000,"lat":37.558685,"lng":127.057851,"free":"무료","fee":"무료","target":"만 7세 이상 전 연령(만 7세 미만은 아동 1명 당 보호자 1명 이상 동반 시 참여 가능)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=80e93c16fdef4ae49cf04b149dc2701f\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156557\u0026menuNo=200011","org":"https://www.seoulup.or.kr/program.do?type=Education"},{"title":"[서울디자인재단] [해치와 나눔히어로] 장난감 기부, 나눔 체험","code":"교육/체험","gu":"성동구","place":"서울새활용플라자 1층 새활용하우스","date":"2026-01-02~2026-12-31","time":"매주 월-토 10:00~18:00 ※ 상설체험 (※매주 일요일 휴관)","start":1767279600000,"end":1798642800000,"lat":37.558685,"lng":127.057851,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=0f77dbb41066453a9cf39fabf0b69b95\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156555\u0026menuNo=200011","org":"https://www.seoulup.or.kr/detail.do?NTT_ID=notice\u0026BBS_ID=8226"},{"title":"[서울디자인재단] 2025 [Now for Zero-Waste Vol.2 : 새로제로] 展","code":"전시/미술","gu":"성동구","place":"서울새활용플라자 1층 새활용하우스","date":"2026-01-02~2026-12-31","time":"매주 월-토요일 10:00~18:00 (※매주 일요일 휴관)","start":1767279600000,"end":1798642800000,"lat":37.558685,"lng":127.057851,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=6d22a5166ca244068a398ed32972e504\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156558\u0026menuNo=200009","org":"https://www.seoulup.or.kr/display/detail.do?type=Project_Past\u0026BBS_ID=7697"},{"title":"[서울시] 2026년 서울청년문화패스 신청자 모집","code":"기타","gu":"중구","place":"온라인 접수","date":"2025-12-22~2026-12-31","time":"상시모집 ※ 단, 예산 소진시 마감","start":1766329200000,"end":1798642800000,"lat":37.56673,"lng":126.978607,"free":"무료","fee":null,"target":"21~24세 청년 (2002.1.1. ~ 2005.12.31. 출생자)","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=5938aa8829de49fb918021baedc83e5a\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156277\u0026menuNo=200013","org":"https://youth.seoul.go.kr/youthConts.do?key=2310200023\u0026sc_pbancSeCd=005\u0026sc_bbsStngSn=2212200001\u0026sc_bbsCtgrySn=2310200005"},{"title":"[송파문화재단] 온라인 전시 [사적 게임 아카이브]","code":"전시/미술","gu":"송파구","place":"온라인 전시","date":"2025-11-07~2026-12-31","time":"제한 없음","start":1762441200000,"end":1798642800000,"lat":37.502358,"lng":127.09349,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=2991cf043a7f4a15b09f17a89ebff055\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156322\u0026menuNo=200009","org":"https://www.songpafac.or.kr/notice_view.do?brd_seq=1318\u0026curPage=\u0026searchtype=\u0026keyword="},{"title":"[서울기록원] 전시 [어느 도시의 탑승록]","code":"전시/미술","gu":"은평구","place":"서울기록원 2층 제1전시실","date":"2025-10-23~2028-08-31","time":"화-일요일 10:00~17:00 ※ 월요일, 1월 1일, 설날과 추석 당일 휴관","start":1761145200000,"end":1851260400000,"lat":37.607551,"lng":126.934823,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=38fa6564de964f6aaab79a82d0dfd0fc\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=155379\u0026menuNo=200009","org":"https://archives.seoul.go.kr/main"},{"title":"[종로문화재단] 박노수미술관 개관12주년 기념전시 [산수·격물]","code":"전시/미술","gu":"종로구","place":"종로구립 박노수미술관","date":"2025-09-19~2026-12-06","time":"매주 화-일 10:00~18:00 (17:30까지 입장가능)","start":1758207600000,"end":1796482800000,"lat":37.581319,"lng":126.966819,"free":"유료","fee":"관람료: 성인 3,000원 / 청소년 1,800원 / 어린이 1,200원","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=b3d1bbb9284b4b97bda71e967e5bb5a9\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=155699\u0026menuNo=200009","org":"https://www.jfac.or.kr/site/main/program/perf_exhi_list_view?pgIdx=2519"},{"title":"[서울시] 공공미술 수변갤러리 프로젝트 [선유담담] 작품 전시 개장","code":"전시/미술","gu":"영등포구","place":"선유도공원","date":"2025-04-23~2027-04-22","time":"매일 06:00~24:00","start":1745334000000,"end":1808319600000,"lat":37.542383,"lng":126.901819,"free":"무료","fee":null,"target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=27750b5ea7af45f6abc200129f050cbd\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=153315\u0026menuNo=200009","org":"https://news.seoul.go.kr/culture/archives/527746"},{"title":"서울달(SEOULDAL)","code":"기타","gu":"영등포구","place":"여의도공원(영등포구 여의공원로 68-1)","date":"2024-08-23~2029-12-30","time":"12:00~22:00 * 매주 월 정기휴무","start":1724338800000,"end":1893250800000,"lat":37.526809,"lng":126.922284,"free":"유료","fee":" 성인 25,000 / 어린이·청소년·경로 20,000","target":"시민 누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=3c7de3c29fec46388d3882ec1be0d953\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=149167\u0026menuNo=200013","org":"https://www.instagram.com/seouldal_official/"},{"title":"세계적인 AI 미디어 아티스트 [레픽 아나돌의 최초 상설전시]","code":"전시/미술","gu":"영등포구","place":"여의도 63빌딩 1F 동편 로비","date":"2023-10-06~2099-12-31","time":"매일 오전 8시-오후8시","start":1696518000000,"end":4102326000000,"lat":37.519664,"lng":126.939909,"free":"무료","fee":"무료","target":"누구나","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=9e05a374258c4bc0b7fd10aacc12b8ed\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=144670\u0026menuNo=200009","org":"https://lifeplus.co.kr/brand/story"},{"title":"[국립중앙박물관] 그리스가 로마에게, 로마가 그리스에게","code":"전시/미술","gu":"용산구","place":"국립중앙박물관 상설전시관 고대 그리스·로마실","date":"2023-06-15~2027-05-30","time":"월, 화, 목, 금, 일요일 10:00~18:00 수, 토요일 10:00~21:00","start":1686754800000,"end":1811602800000,"lat":37.523856,"lng":126.980203,"free":"무료","fee":null,"target":"전체관람가","img":"https://culture.seoul.go.kr/cmmn/file/getImage.do?atchFileId=1549c85e14ee4069bf4a2dd801fba801\u0026thumb=Y","url":"https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156378\u0026menuNo=200009","org":"https://www.museum.go.kr/MUSEUM/contents/M0201090600.do?showHallId=756\u0026showroomCode=DM0077"}];
         let currentTheme = "전체";
         let currentSteps = [];
         let defaultStepsBackup = [];
         let defaultMetaBackup = [];
         let isRouteOptimized = false;
+        let districtEventPool = [];
+        let districtEventIdx = 0;
+        let pinnedSeoulEvent = null;
         let savedCourses = JSON.parse(localStorage.getItem('solo_saved_courses') || '[]');
 
         // Kakao Map State
@@ -839,11 +909,13 @@
         let kakaoSdkLoading = false;
         let mapOverlays = [];
         let mapPolyline = null;
+        let segmentPolylines = [];
         let originPolyline = null;
         let activeInfoOverlay = null;
         let currentBounds = null;
         let mapRenderToken = 0;
         let resolvedSpotMeta = []; // Stores { lat, lng, placeName, roadAddress, placeUrl } per step
+        let routedLegs = [];       // Stores street-level walking route per leg (0->1, 1->2, 2->3)
         let startStationMeta = null; // Nearest subway station to first step
         let endStationMeta = null;   // Nearest subway station to last step
         let userOrigin = null;       // { lat, lng, label: "내 위치" } when GPS active
@@ -853,6 +925,7 @@
         // Initialize App Dropdowns & Kakao Map
         window.addEventListener('DOMContentLoaded', () => {
             initSelectors();
+            initEventsBrowser();
             updateSavedCount();
             initKakaoMapFeature();
             filterCourses();
@@ -1013,11 +1086,13 @@
 
         function initSelectors() {
             const sidoSelect = document.getElementById('sido-select');
-            sidoSelect.innerHTML = Object.keys(REGION_DATA).map(sido => `<option value="${sido}">${sido}</option>`).join('');
+            sidoSelect.value = "서울특별시";
             updateSigungu();
         }
 
         function updateSigungu() {
+            pinnedSeoulEvent = null;
+            districtEventIdx = 0;
             const sido = document.getElementById('sido-select').value;
             const sigunguSelect = document.getElementById('sigungu-select');
             const sigungus = Object.keys(REGION_DATA[sido]);
@@ -1026,11 +1101,19 @@
         }
 
         function updateDong() {
+            pinnedSeoulEvent = null;
+            districtEventIdx = 0;
             const sido = document.getElementById('sido-select').value;
             const sigungu = document.getElementById('sigungu-select').value;
             const dongSelect = document.getElementById('dong-select');
             const dongs = (REGION_DATA[sido] && REGION_DATA[sido][sigungu]) ? REGION_DATA[sido][sigungu] : [];
             dongSelect.innerHTML = dongs.map(d => `<option value="${d}">${d}</option>`).join('');
+            filterCourses();
+        }
+
+        function onDongSelectChange() {
+            pinnedSeoulEvent = null;
+            districtEventIdx = 0;
             filterCourses();
         }
 
@@ -1125,6 +1208,8 @@
 
         // Set Theme Filter
         function setTheme(theme) {
+            pinnedSeoulEvent = null;
+            districtEventIdx = 0;
             currentTheme = (currentTheme === theme) ? "전체" : theme;
 
             // Update Button Styling (Tailwind Classes)
@@ -1144,8 +1229,161 @@
             filterCourses();
         }
 
+        // =========================================================================
+        // Seoul Cultural Events Helpers (Date, Day-of-week, Time, Status, Matching)
+        // =========================================================================
+        const KOREAN_WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+        function parseEventDateObj(ymdStr, fallbackMs) {
+            if (ymdStr && /^\d{4}-\d{2}-\d{2}$/.test(ymdStr.trim())) {
+                const [y, m, d] = ymdStr.trim().split('-').map(Number);
+                return new Date(y, m - 1, d);
+            }
+            if (typeof fallbackMs === 'number' && !isNaN(fallbackMs)) {
+                const dt = new Date(fallbackMs);
+                return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+            }
+            return null;
+        }
+
+        function getEventStartEndDates(ev) {
+            const parts = String(ev.date || "").split("~");
+            const startDt = parseEventDateObj(parts[0], ev.start);
+            const endDt = parseEventDateObj(parts[1] || parts[0], ev.end) || startDt;
+            return { startDt, endDt };
+        }
+
+        function formatDateWithWeekday(dt) {
+            if (!dt) return "";
+            const y = dt.getFullYear();
+            const m = String(dt.getMonth() + 1).padStart(2, '0');
+            const d = String(dt.getDate()).padStart(2, '0');
+            const w = KOREAN_WEEKDAYS[dt.getDay()];
+            return `${y}.${m}.${d}(${w})`;
+        }
+
+        function formatEventPeriodWithDays(ev) {
+            const { startDt, endDt } = getEventStartEndDates(ev);
+            if (!startDt) return ev.date || "일정 추후 확인";
+            const startText = formatDateWithWeekday(startDt);
+            const endText = formatDateWithWeekday(endDt);
+            if (!endDt || startDt.getTime() === endDt.getTime()) {
+                return `${startText} (당일 행사)`;
+            }
+            return `${startText} ~ ${endText}`;
+        }
+
+        function getEventStatusInfo(ev) {
+            const { startDt, endDt } = getEventStartEndDates(ev);
+            if (!startDt || !endDt) {
+                return { text: "일정 확인", badgeClass: "bg-slate-100 text-slate-600", sortRank: 2 };
+            }
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const msDay = 86400000;
+
+            if (today < startDt) {
+                const diffDays = Math.ceil((startDt - today) / msDay);
+                return { text: `D-${diffDays} 예정`, badgeClass: "bg-indigo-100 text-indigo-700", sortRank: 1 };
+            }
+            if (today <= endDt) {
+                const leftDays = Math.ceil((endDt - today) / msDay);
+                if (leftDays === 0) {
+                    return { text: "오늘 마감", badgeClass: "bg-rose-100 text-rose-700", sortRank: 0 };
+                }
+                if (leftDays <= 7) {
+                    return { text: `진행 중 · D-${leftDays}`, badgeClass: "bg-emerald-100 text-emerald-700", sortRank: 0 };
+                }
+                return { text: "진행 중", badgeClass: "bg-emerald-100 text-emerald-700", sortRank: 0 };
+            }
+            return { text: "종료됨", badgeClass: "bg-slate-200 text-slate-500", sortRank: 3 };
+        }
+
+        function getEventTimeDisplay(ev) {
+            const rawTime = String(ev.time || "").trim();
+            const { startDt, endDt } = getEventStartEndDates(ev);
+            const isSingleDay = startDt && endDt && startDt.getTime() === endDt.getTime();
+            const hasDayMention = /[월화수목금토일]요일|\([월화수목금토일]\)|매일|주말|평일|휴관/.test(rawTime);
+
+            if (rawTime) {
+                if (isSingleDay && !hasDayMention && startDt) {
+                    return `${KOREAN_WEEKDAYS[startDt.getDay()]}요일 ${rawTime}`;
+                }
+                return rawTime;
+            }
+            if (isSingleDay && startDt) {
+                return `${KOREAN_WEEKDAYS[startDt.getDay()]}요일 운영 (상세 시간 홈페이지 참고)`;
+            }
+            return "기간 내 운영 (상세 시간 홈페이지 참고)";
+        }
+
+        function isKidsOnlyTarget(targetStr) {
+            const t = String(targetStr || "");
+            if (!t) return false;
+            const kidsRegex = /초등|어린이|유아|유치원|아동|키즈/;
+            const generalRegex = /누구나|전연령|성인|일반|청소년 이상/;
+            return kidsRegex.test(t) && !generalRegex.test(t);
+        }
+
+        function getEventThemeMatchScore(ev, theme) {
+            const c = String(ev.code || "");
+            if (theme === "전체") return 1;
+            if (theme === "축제") return c.startsWith("축제") ? 3 : 0;
+            if (theme === "체험") return c.includes("체험") || c.includes("교육") ? 3 : 0;
+            if (theme === "문화") return /전시|미술|연극|뮤지컬|오페라|콘서트|클래식|국악|독주/.test(c) ? 3 : 0;
+            if (theme === "액티비티") return /축제|무용|영화/.test(c) ? 2 : 0;
+            if (theme === "힐링") return /전시|클래식|국악|자연/.test(c) ? 2 : 0;
+            return 0;
+        }
+
+        function getDistrictEvents(guname, theme) {
+            const list = SEOUL_EVENTS.filter(ev => ev.gu === guname);
+            if (list.length === 0) return [];
+
+            return list.slice().sort((a, b) => {
+                // 1. Exclude ended events first
+                const sa = getEventStatusInfo(a);
+                const sb = getEventStatusInfo(b);
+                if ((sa.sortRank === 3) !== (sb.sortRank === 3)) {
+                    return sa.sortRank === 3 ? 1 : -1;
+                }
+                // 2. Theme match priority
+                const ta = getEventThemeMatchScore(a, theme);
+                const tb = getEventThemeMatchScore(b, theme);
+                if (ta !== tb) return tb - ta;
+                // 3. Solo-friendly (non-kids-only) priority
+                const ka = isKidsOnlyTarget(a.target) ? 1 : 0;
+                const kb = isKidsOnlyTarget(b.target) ? 1 : 0;
+                if (ka !== kb) return ka - kb;
+                // 4. Running now before upcoming
+                if (sa.sortRank !== sb.sortRank) return sa.sortRank - sb.sortRank;
+                // 5. Soonest start/end
+                return (a.start || 0) - (b.start || 0);
+            });
+        }
+
+        function buildEventCourseItem(ev, sido, sigungu) {
+            const periodText = formatEventPeriodWithDays(ev);
+            const timeText = getEventTimeDisplay(ev);
+            const feeLabel = ev.fee ? `${ev.free || ""} (${ev.fee})`.trim() : (ev.free || "정보 확인");
+            const fallbackImg = "https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&w=600&q=80";
+
+            return {
+                name: ev.title,
+                mapQuery: `${sigungu} ${ev.place}`,
+                coords: (ev.lat && ev.lng) ? { lat: ev.lat, lng: ev.lng } : null,
+                time: "90분",
+                img: ev.img || fallbackImg,
+                desc: `[${ev.code || "문화행사"}] ${ev.place}에서 열리는 서울 문화행사입니다. 일정: ${periodText} · ${timeText}`,
+                tip: `이용대상: ${ev.target || "누구나"} · 요금: ${feeLabel}. 방문 전 공식 안내 페이지에서 휴관일과 사전 예약 여부를 확인해 보세요.`,
+                address: `${sido} ${ev.gu} ${ev.place}`,
+                theme: ev.code || "축제/문화",
+                eventMeta: ev
+            };
+        }
+
         // Render Courses based on Selectors
-        function filterCourses() {
+        function filterCourses(keepEventIndex = false) {
             const sido = document.getElementById('sido-select').value;
             const sigungu = document.getElementById('sigungu-select').value;
             const dong = document.getElementById('dong-select').value;
@@ -1153,20 +1391,55 @@
             document.getElementById('course-title-display').innerText = `${dong} 나홀로 추천 코스`;
 
             const areaData = generateDynamicCourse(sido, sigungu, dong);
-            const activityItem = getSelectedActivity(areaData, currentTheme);
+            let activityItem = getSelectedActivity(areaData, currentTheme);
+
+            // Integrate real Seoul Cultural Events & Festivals for Seoul districts
+            if (sido === "서울특별시" && SEOUL_EVENTS.length > 0) {
+                districtEventPool = getDistrictEvents(sigungu, currentTheme);
+                if (pinnedSeoulEvent && pinnedSeoulEvent.gu === sigungu) {
+                    const foundIdx = districtEventPool.findIndex(e => e.title === pinnedSeoulEvent.title && e.place === pinnedSeoulEvent.place);
+                    if (foundIdx >= 0) {
+                        districtEventIdx = foundIdx;
+                    } else {
+                        districtEventPool.unshift(pinnedSeoulEvent);
+                        districtEventIdx = 0;
+                    }
+                } else if (!keepEventIndex) {
+                    districtEventIdx = 0;
+                }
+
+                if (districtEventPool.length > 0) {
+                    if (districtEventIdx >= districtEventPool.length) districtEventIdx = 0;
+                    const chosenEvent = districtEventPool[districtEventIdx];
+                    // Use real Seoul event when theme is 전체/축제/문화/체험/액티비티/힐링
+                    // (For 삼청동/연남동 specific hardcoded themes without '축제', only replace if user explicitly picks '축제' or switches event or pinned!)
+                    const hasSpecificCourse = Boolean(SPECIFIC_COURSES[dong]);
+                    if (!hasSpecificCourse || currentTheme === "축제" || pinnedSeoulEvent || keepEventIndex) {
+                        activityItem = buildEventCourseItem(chosenEvent, sido, sigungu);
+                    }
+                }
+            } else {
+                districtEventPool = [];
+                districtEventIdx = 0;
+            }
 
             isRouteOptimized = false;
             updateOptimizeButtonUI();
 
+            const step3CatLabel = activityItem.eventMeta
+                ? `서울 문화행사 (${activityItem.eventMeta.code || activityItem.theme})`
+                : `맞춤 컨텐츠 (${activityItem.theme})`;
+
             currentSteps = [
                 { colorIdx: 0, step: "1단계", cat: "산책/탐방", icon: "fa-person-walking-luggage", color: "text-emerald-500", bg: "bg-emerald-50", item: areaData.walk },
                 { colorIdx: 1, step: "2단계", cat: "혼밥 맛집", icon: "fa-utensils", color: "text-amber-500", bg: "bg-amber-50", item: areaData.food },
-                { colorIdx: 2, step: "3단계", cat: `맞춤 컨텐츠 (${activityItem.theme})`, icon: "fa-icons", color: "text-indigo-500", bg: "bg-indigo-50", item: activityItem },
+                { colorIdx: 2, step: "3단계", cat: step3CatLabel, icon: activityItem.eventMeta ? "fa-masks-theater" : "fa-icons", color: "text-indigo-500", bg: "bg-indigo-50", item: activityItem },
                 { colorIdx: 3, step: "4단계", cat: "혼카페/디저트", icon: "fa-mug-hot", color: "text-rose-500", bg: "bg-rose-50", item: areaData.cafe }
             ];
             defaultStepsBackup = currentSteps.slice();
             resolvedSpotMeta = new Array(currentSteps.length).fill(null);
             defaultMetaBackup = [];
+            routedLegs = [];
             startStationMeta = null;
             endStationMeta = null;
 
@@ -1218,22 +1491,56 @@
             return `https://map.kakao.com/link/from/${encodeURIComponent(fromName)},${fromLat},${fromLng}/to/${encodeURIComponent(toName)},${toLat},${toLng}`;
         }
 
-        function buildSegmentConnectorHtml(label, metrics, fromToUrl, iconClass, badgeClass) {
+        function buildSegmentConnectorHtml(label, metrics, fromToUrl, iconClass, badgeClass, navInfo = null, segIdx = null) {
+            const isRouted = Boolean(navInfo && navInfo.isRouted);
             const distText = metrics ? `도보 약 ${metrics.minutes}분 (${formatDistance(metrics.meters)})` : "";
+            const roadSummaryHtml = (navInfo && navInfo.roadSummary)
+                ? `<div class="mt-1.5 text-[11px] text-slate-600 flex items-center gap-1.5 truncate"><i class="fa-solid fa-signs-post text-sage-500 shrink-0"></i><span class="truncate"><strong class="text-slate-700">이용 경로:</strong> ${escapeHtml(navInfo.roadSummary)}</span></div>`
+                : "";
+
+            const hasSteps = navInfo && Array.isArray(navInfo.steps) && navInfo.steps.length > 0;
+            const stepsHtml = hasSteps ? `
+                <div id="nav-steps-detail-${segIdx}" class="hidden mt-2 pt-2 border-t border-slate-200/70 space-y-1.5">
+                    ${navInfo.steps.map((st, i) => `
+                        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                            <div class="flex items-start gap-1.5 min-w-0">
+                                <span class="w-4 h-4 rounded-full bg-sage-100 text-sage-700 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                                <span class="leading-snug">${escapeHtml(st.instruction)}</span>
+                            </div>
+                            <span class="text-[10px] text-slate-400 whitespace-nowrap shrink-0">${escapeHtml(st.distText)}${st.minText ? ` · ${escapeHtml(st.minText)}` : ""}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            ` : "";
+
             return `
-                <div class="relative z-10 flex items-center justify-between gap-2 ml-12 sm:ml-16 bg-slate-50/90 border border-slate-200/70 rounded-xl px-3 py-2 text-[11px]">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span class="px-2 py-0.5 rounded-md font-bold ${badgeClass} whitespace-nowrap">
-                            <i class="fa-solid ${iconClass} mr-1"></i>${escapeHtml(label)}
-                        </span>
-                        <span class="text-slate-600 font-medium truncate">${escapeHtml(distText)}</span>
+                <div class="relative z-10 ml-12 sm:ml-16 bg-slate-50/95 border border-slate-200/80 rounded-xl px-3.5 py-2.5 text-[11px]">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                            <span class="px-2 py-0.5 rounded-md font-bold ${badgeClass} whitespace-nowrap">
+                                <i class="fa-solid ${iconClass} mr-1"></i>${escapeHtml(label)}
+                            </span>
+                            <span class="text-slate-800 font-bold">${escapeHtml(distText)}</span>
+                            ${isRouted ? `<span class="px-1.5 py-0.5 rounded bg-sage-100 text-sage-700 text-[10px] font-semibold">도보 경로</span>` : ""}
+                        </div>
+                        <div class="flex items-center gap-2.5 whitespace-nowrap">
+                            ${hasSteps ? `<button type="button" onclick="toggleNavSteps(${segIdx})" class="text-indigo-600 hover:text-indigo-700 font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-list-ol text-[10px]"></i><span>길안내</span></button>` : ""}
+                            ${segIdx !== null ? `<button type="button" onclick="focusRouteSegment(${segIdx})" class="text-slate-500 hover:text-sage-600 font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-map-pin text-[10px]"></i><span>구간</span></button>` : ""}
+                            <a href="${fromToUrl}" target="_blank" rel="noopener noreferrer" class="text-sage-600 hover:text-sage-700 font-bold flex items-center gap-1 hover:underline">
+                                <i class="fa-solid fa-route text-[10px]"></i>
+                                <span>카카오맵</span>
+                            </a>
+                        </div>
                     </div>
-                    <a href="${fromToUrl}" target="_blank" rel="noopener noreferrer" class="text-sage-600 hover:text-sage-700 font-bold whitespace-nowrap flex items-center gap-1 hover:underline">
-                        <i class="fa-solid fa-route text-[10px]"></i>
-                        <span>구간 길찾기</span>
-                    </a>
+                    ${roadSummaryHtml}
+                    ${stepsHtml}
                 </div>
             `;
+        }
+
+        function toggleNavSteps(segIdx) {
+            const el = document.getElementById(`nav-steps-detail-${segIdx}`);
+            if (el) el.classList.toggle('hidden');
         }
 
         function renderTimelineCards() {
@@ -1262,6 +1569,40 @@
                     : s.item.address;
                 const addrColorClass = (meta && meta.roadAddress) ? "text-sage-500" : "text-slate-300";
 
+                let eventBadgeHtml = "";
+                let eventScheduleHtml = "";
+
+                if (s.item.eventMeta) {
+                    const ev = s.item.eventMeta;
+                    const statusInfo = getEventStatusInfo(ev);
+                    const periodStr = formatEventPeriodWithDays(ev);
+                    const timeStr = getEventTimeDisplay(ev);
+                    const feeStr = ev.fee ? `${ev.free || ""} (${ev.fee})`.trim() : (ev.free || "요금 확인");
+                    const freeClass = ev.free === "무료" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-800 border-amber-200";
+
+                    eventBadgeHtml = `
+                        <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusInfo.badgeClass}">${escapeHtml(statusInfo.text)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${freeClass}">${escapeHtml(ev.free || "정보")}</span>
+                            ${ev.target ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600">${escapeHtml(ev.target)}</span>` : ""}
+                        </div>
+                    `;
+
+                    eventScheduleHtml = `
+                        <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-2.5 mb-3 text-[11px] space-y-1">
+                            <div class="flex items-start gap-1.5 text-slate-700">
+                                <i class="fa-regular fa-calendar-days text-indigo-500 mt-0.5 shrink-0"></i>
+                                <span><strong class="text-indigo-900">기간·요일:</strong> ${escapeHtml(periodStr)}</span>
+                            </div>
+                            <div class="flex items-start gap-1.5 text-slate-700">
+                                <i class="fa-regular fa-clock text-indigo-500 mt-0.5 shrink-0"></i>
+                                <span><strong class="text-indigo-900">시간·요일:</strong> ${escapeHtml(timeStr)}</span>
+                            </div>
+                            ${ev.fee ? `<div class="flex items-start gap-1.5 text-slate-600"><i class="fa-solid fa-ticket text-indigo-400 mt-0.5 shrink-0"></i><span><strong class="text-indigo-900">입장료:</strong> ${escapeHtml(feeStr)}</span></div>` : ""}
+                        </div>
+                    `;
+                }
+
                 const card = document.createElement('div');
                 card.id = `course-card-${idx}`;
                 card.className = "relative flex items-start space-x-4 sm:space-x-6 card-hover bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm transition-all";
@@ -1275,15 +1616,17 @@
                     <div class="flex-grow min-w-0">
                         <div class="flex items-center justify-between gap-2 mb-1">
                             <span class="text-[11px] sm:text-xs font-bold ${s.color} uppercase tracking-wider">
-                                ${idx + 1}코스 · ${s.cat}
+                                ${idx + 1}코스 · ${escapeHtml(s.cat)}
                             </span>
                             <span class="text-[10px] sm:text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-medium">
                                 <i class="fa-regular fa-clock mr-1"></i>${escapeHtml(s.item.time)}
                             </span>
                         </div>
 
+                        ${eventBadgeHtml}
                         <h4 class="text-base sm:text-lg font-bold text-slate-800 mb-1 truncate">${escapeHtml(s.item.name)}</h4>
-                        <p class="text-xs sm:text-sm text-slate-500 line-clamp-2 mb-3 leading-relaxed">${escapeHtml(s.item.desc)}</p>
+                        ${s.item.eventMeta ? "" : `<p class="text-xs sm:text-sm text-slate-500 line-clamp-2 mb-3 leading-relaxed">${escapeHtml(s.item.desc)}</p>`}
+                        ${eventScheduleHtml}
                         
                         <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-50 text-xs">
                             <span id="step-addr-${idx}" class="text-slate-400 truncate max-w-[160px] sm:max-w-[240px]">
@@ -1304,15 +1647,18 @@
                 `;
                 container.appendChild(card);
 
-                // Between-step connector (Ideas 1 & 4)
+                // Between-step connector (Ideas 1 & 4 + Street Walking Navigation)
                 if (idx < currentSteps.length - 1) {
                     const nextMeta = resolvedSpotMeta[idx + 1];
                     if (meta && nextMeta) {
-                        const m = calcWalkMetrics(meta.lat, meta.lng, nextMeta.lat, nextMeta.lng);
+                        const leg = routedLegs[idx];
+                        const m = leg
+                            ? { meters: leg.distance, minutes: leg.minutes }
+                            : calcWalkMetrics(meta.lat, meta.lng, nextMeta.lat, nextMeta.lng);
                         const fromLabel = meta.placeName || s.item.name;
                         const toLabel = nextMeta.placeName || currentSteps[idx + 1].item.name;
                         const url = buildKakaoBetweenLink(fromLabel, meta.lat, meta.lng, toLabel, nextMeta.lat, nextMeta.lng);
-                        container.insertAdjacentHTML('beforeend', buildSegmentConnectorHtml(`${idx + 1}→${idx + 2} 이동`, m, url, "fa-person-walking", "bg-emerald-100 text-emerald-700"));
+                        container.insertAdjacentHTML('beforeend', buildSegmentConnectorHtml(`${idx + 1}→${idx + 2} 이동`, m, url, "fa-person-walking", "bg-emerald-100 text-emerald-700", leg || null, idx));
                     }
                 }
             });
@@ -1336,15 +1682,21 @@
             if (validMeta && resolvedSpotMeta.length > 1) {
                 let totalMeters = 0;
                 let totalWalkMins = 0;
+                const hasRouted = routedLegs.length === resolvedSpotMeta.length - 1 && routedLegs.every(Boolean);
                 for (let i = 0; i < resolvedSpotMeta.length - 1; i++) {
-                    const m = calcWalkMetrics(
-                        resolvedSpotMeta[i].lat, resolvedSpotMeta[i].lng,
-                        resolvedSpotMeta[i + 1].lat, resolvedSpotMeta[i + 1].lng
-                    );
-                    totalMeters += m.meters;
-                    totalWalkMins += m.minutes;
+                    if (hasRouted) {
+                        totalMeters += routedLegs[i].distance;
+                        totalWalkMins += routedLegs[i].minutes;
+                    } else {
+                        const m = calcWalkMetrics(
+                            resolvedSpotMeta[i].lat, resolvedSpotMeta[i].lng,
+                            resolvedSpotMeta[i + 1].lat, resolvedSpotMeta[i + 1].lng
+                        );
+                        totalMeters += m.meters;
+                        totalWalkMins += m.minutes;
+                    }
                 }
-                document.getElementById('summary-walk-distance').innerText = `약 ${formatDistance(totalMeters)} · 도보 ${totalWalkMins}분`;
+                document.getElementById('summary-walk-distance').innerText = `${hasRouted ? "실제 도보 " : "도보 약 "}${totalWalkMins}분 (${formatDistance(totalMeters)})`;
             } else {
                 document.getElementById('summary-walk-distance').innerText = kakaoSdkReady ? "계산 중..." : "지도 연동 시 계산";
             }
@@ -1371,6 +1723,8 @@
                 mapPolyline.setMap(null);
                 mapPolyline = null;
             }
+            segmentPolylines.forEach(pl => pl.setMap(null));
+            segmentPolylines = [];
             if (originPolyline) {
                 originPolyline.setMap(null);
                 originPolyline = null;
@@ -1443,12 +1797,19 @@
                 }, options || {});
             });
 
-            // Stage 1: Resolve anchor coordinate (Step 1 preset/search or Dong center)
+            // Stage 1: Resolve anchor coordinate (Pinned Seoul Event -> Step 1 preset/search -> Dong center)
+            const eventStep = currentSteps.find(s => s.item.eventMeta && s.item.coords);
             const step1 = currentSteps[0];
-            let anchorCoords = step1.item.coords ? { ...step1.item.coords } : await geocodeDongCenter();
+            let anchorCoords = null;
+
+            if (!SPECIFIC_COURSES[dong] && eventStep) {
+                anchorCoords = { ...eventStep.item.coords };
+            } else {
+                anchorCoords = step1.item.coords ? { ...step1.item.coords } : await geocodeDongCenter();
+            }
             if (token !== mapRenderToken) return;
 
-            if (!step1.item.coords && anchorCoords) {
+            if (!step1.item.coords && !(!SPECIFIC_COURSES[dong] && eventStep) && anchorCoords) {
                 const anchorPlace = await keywordSearchPromise(step1.item.mapQuery || `${sigungu} ${cleanDong}`, {
                     location: new window.kakao.maps.LatLng(anchorCoords.lat, anchorCoords.lng),
                     radius: 1000,
@@ -1460,8 +1821,19 @@
                 }
             }
 
-            // Stage 2: Search all 4 steps within radius 1000m (fallback 2000m -> preset/dong center)
+            // Stage 2: Search all 4 steps within radius 1000m (exact coords for real Seoul events)
             const resolveStepLocation = async (stepObj, idx) => {
+                if (stepObj.item.eventMeta && stepObj.item.coords) {
+                    const ev = stepObj.item.eventMeta;
+                    return {
+                        lat: stepObj.item.coords.lat,
+                        lng: stepObj.item.coords.lng,
+                        placeName: ev.place || stepObj.item.name,
+                        roadAddress: stepObj.item.address,
+                        placeUrl: ""
+                    };
+                }
+
                 const query = stepObj.item.mapQuery || `${sigungu} ${cleanDong}`;
                 let top = null;
 
@@ -1489,7 +1861,9 @@
                         lng: parseFloat(top.x),
                         placeName: top.place_name,
                         roadAddress: top.road_address_name || top.address_name,
-                        placeUrl: top.place_url
+                        placeUrl: top.place_url,
+                        categoryName: top.category_name || "",
+                        phone: top.phone || ""
                     };
                 }
                 if (stepObj.item.coords) {
@@ -1524,6 +1898,22 @@
             if (token !== mapRenderToken) return;
 
             resolvedSpotMeta = results;
+
+            // Replace generic dynamic template titles/addresses with actual Kakao Places results
+            currentSteps.forEach((s, idx) => {
+                const meta = resolvedSpotMeta[idx];
+                if (!s.item.eventMeta && !s.item.coords && meta && meta.placeName) {
+                    s.item.name = meta.placeName;
+                    if (meta.roadAddress) {
+                        s.item.address = meta.roadAddress;
+                    }
+                    if (meta.categoryName) {
+                        const shortCat = meta.categoryName.split('>').pop().trim();
+                        s.item.theme = shortCat || s.item.theme;
+                    }
+                }
+            });
+
             defaultMetaBackup = results.slice();
 
             await refreshStationsAndDraw(token);
@@ -1531,6 +1921,7 @@
 
         async function refreshStationsAndDraw(expectedToken) {
             if (!kakaoSdkReady || !kakaoMap) return;
+            const activeToken = typeof expectedToken === 'number' ? expectedToken : ++mapRenderToken;
             const places = new window.kakao.maps.services.Places();
             const firstMeta = resolvedSpotMeta[0];
             const lastMeta = resolvedSpotMeta[resolvedSpotMeta.length - 1];
@@ -1540,17 +1931,192 @@
                 lastMeta ? findNearestSubway(lastMeta.lat, lastMeta.lng, places) : Promise.resolve(null)
             ]);
 
-            if (typeof expectedToken === 'number' && expectedToken !== mapRenderToken) return;
+            if (activeToken !== mapRenderToken) return;
 
             startStationMeta = startSt;
             endStationMeta = endSt;
+            routedLegs = [];
 
             drawRouteOnMap();
             renderTimelineCards();
             updateRouteSummary();
+
+            // Fetch actual street walking route + Korean road names asynchronously
+            fetchAndApplyWalkingRoutes(activeToken);
         }
 
-        function drawRouteOnMap() {
+        function resolveKakaoRoadName(lat, lng) {
+            return new Promise((resolve) => {
+                if (!kakaoSdkReady || !window.kakao || !window.kakao.maps || !window.kakao.maps.services) {
+                    resolve("");
+                    return;
+                }
+                const geocoder = new window.kakao.maps.services.Geocoder();
+                geocoder.coord2Address(lng, lat, (result, status) => {
+                    if (status === window.kakao.maps.services.Status.OK && result.length > 0) {
+                        const r = result[0];
+                        const road = r.road_address && r.road_address.road_name ? r.road_address.road_name : "";
+                        const dong = r.address && r.address.region_3depth_name ? r.address.region_3depth_name : "";
+                        resolve(road || dong || "");
+                    } else {
+                        resolve("");
+                    }
+                });
+            });
+        }
+
+        function formatManeuverKorean(step, fallbackRoad) {
+            const mType = (step.maneuver && step.maneuver.type) || "";
+            const mod = (step.maneuver && step.maneuver.modifier) || "";
+            const rawName = String(step.name || "").trim();
+            const hasHangul = /[가-힣]/.test(rawName);
+            const road = hasHangul ? rawName : (rawName || fallbackRoad || "보행로");
+
+            const modMap = {
+                "left": "좌회전",
+                "sharp left": "크게 좌회전",
+                "slight left": "왼쪽 방향",
+                "right": "우회전",
+                "sharp right": "크게 우회전",
+                "slight right": "오른쪽 방향",
+                "straight": "직진",
+                "uturn": "유턴"
+            };
+            const dirText = modMap[mod] || "이동";
+
+            if (mType === "depart") {
+                return `${road} 방면으로 출발`;
+            }
+            if (mType === "arrive") {
+                return `목적지 도착`;
+            }
+            if (mType === "roundabout" || mType === "rotary") {
+                return `교차로에서 ${road} 방면 ${dirText}`;
+            }
+            if (dirText === "직진") {
+                return `${road} 따라 직진`;
+            }
+            return `${road} 방면 ${dirText}`;
+        }
+
+        async function fetchAndApplyWalkingRoutes(expectedToken) {
+            if (!resolvedSpotMeta.every(Boolean) || resolvedSpotMeta.length < 2) return;
+
+            const coordsParam = resolvedSpotMeta.map(m => `${m.lng},${m.lat}`).join(';');
+            const url = `https://routing.openstreetmap.de/routed-foot/route/v1/walking/${coordsParam}?overview=full&geometries=geojson&steps=true`;
+
+            const controller = new AbortController();
+            const timerId = setTimeout(() => controller.abort(), 6000);
+
+            try {
+                const res = await fetch(url, { signal: controller.signal });
+                clearTimeout(timerId);
+                if (!res.ok) return;
+                const data = await res.json();
+                if (expectedToken !== mapRenderToken) return;
+                if (!data || data.code !== "Ok" || !data.routes || !data.routes[0] || !data.routes[0].legs) return;
+
+                const legs = data.routes[0].legs;
+
+                // Enrich each leg with Kakao road name at midpoint in parallel
+                const midRoadNames = await Promise.all(legs.map((leg, i) => {
+                    const a = resolvedSpotMeta[i];
+                    const b = resolvedSpotMeta[i + 1];
+                    const midLat = (a.lat + b.lat) / 2;
+                    const midLng = (a.lng + b.lng) / 2;
+                    return resolveKakaoRoadName(midLat, midLng);
+                }));
+                if (expectedToken !== mapRenderToken) return;
+
+                routedLegs = legs.map((leg, idx) => {
+                    const kakaoMidRoad = midRoadNames[idx] || "";
+                    const path = [];
+                    const rawRoadNames = [];
+                    const navSteps = [];
+
+                    const rawSteps = Array.isArray(leg.steps) ? leg.steps : [];
+                    rawSteps.forEach((st, stIdx) => {
+                        if (st.geometry && Array.isArray(st.geometry.coordinates)) {
+                            st.geometry.coordinates.forEach(([lng, lat]) => {
+                                path.push({ lat, lng });
+                            });
+                        }
+
+                        const isFirst = stIdx === 0;
+                        const isLast = stIdx === rawSteps.length - 1;
+                        const dist = Math.round(st.distance || 0);
+                        // Filter out ultra-short noise steps (< 15m) unless depart/arrive
+                        if (!isFirst && !isLast && dist < 15) return;
+
+                        const stepName = String(st.name || "").trim();
+                        const useName = /[가-힣]/.test(stepName) ? stepName : (kakaoMidRoad || stepName);
+                        if (useName && rawRoadNames[rawRoadNames.length - 1] !== useName) {
+                            rawRoadNames.push(useName);
+                        }
+
+                        const mins = dist > 0 ? Math.max(1, Math.round((st.duration || (dist / 1.12)) / 60)) : 0;
+                        navSteps.push({
+                            instruction: formatManeuverKorean(st, kakaoMidRoad),
+                            distText: dist > 0 ? formatDistance(dist) : "",
+                            minText: mins > 0 ? `약 ${mins}분` : ""
+                        });
+                    });
+
+                    // Ensure start & end markers connect cleanly if geometry had gaps
+                    const startMeta = resolvedSpotMeta[idx];
+                    const endMeta = resolvedSpotMeta[idx + 1];
+                    if (path.length === 0) {
+                        path.push({ lat: startMeta.lat, lng: startMeta.lng }, { lat: endMeta.lat, lng: endMeta.lng });
+                    }
+
+                    const uniqueRoads = rawRoadNames.slice(0, 3);
+                    const roadSummary = uniqueRoads.length > 0
+                        ? uniqueRoads.join(" → ") + " 방면"
+                        : (kakaoMidRoad ? `${kakaoMidRoad} 인근 도보` : "인근 보행로 이용");
+
+                    const distMeters = Math.round(leg.distance || 0);
+                    const walkMinutes = Math.max(1, Math.round((leg.duration || (distMeters / 1.12)) / 60));
+
+                    return {
+                        isRouted: true,
+                        distance: distMeters,
+                        minutes: walkMinutes,
+                        path,
+                        roadSummary,
+                        steps: navSteps
+                    };
+                });
+
+                drawRouteOnMap();
+                renderTimelineCards();
+                updateRouteSummary();
+            } catch (err) {
+                clearTimeout(timerId);
+                // Fallback gracefully to straight-line + Haversine estimate already drawn
+            }
+        }
+
+        function focusRouteSegment(segIdx) {
+            if (!kakaoSdkReady || !kakaoMap || !resolvedSpotMeta[segIdx] || !resolvedSpotMeta[segIdx + 1]) return;
+            drawRouteOnMap(segIdx);
+
+            const bounds = new window.kakao.maps.LatLngBounds();
+            const leg = routedLegs[segIdx];
+            if (leg && leg.path && leg.path.length > 0) {
+                leg.path.forEach(pt => bounds.extend(new window.kakao.maps.LatLng(pt.lat, pt.lng)));
+            } else {
+                bounds.extend(new window.kakao.maps.LatLng(resolvedSpotMeta[segIdx].lat, resolvedSpotMeta[segIdx].lng));
+                bounds.extend(new window.kakao.maps.LatLng(resolvedSpotMeta[segIdx + 1].lat, resolvedSpotMeta[segIdx + 1].lng));
+            }
+            kakaoMap.setBounds(bounds, 55, 55, 55, 55);
+
+            const navEl = document.getElementById(`nav-steps-detail-${segIdx}`);
+            if (navEl && navEl.classList.contains('hidden')) {
+                navEl.classList.remove('hidden');
+            }
+        }
+
+        function drawRouteOnMap(highlightedSegIdx = null) {
             if (!kakaoSdkReady || !kakaoMap) return;
             clearMapObjects();
 
@@ -1583,15 +2149,49 @@
                 mapOverlays.push(overlay);
             });
 
+            // Draw street-level walking polylines per leg (or dashed fallback if still loading/unavailable)
             if (pathCoords.length > 1) {
-                mapPolyline = new window.kakao.maps.Polyline({
-                    path: pathCoords,
-                    strokeWeight: 4,
-                    strokeColor: '#5c835c',
-                    strokeOpacity: 0.85,
-                    strokeStyle: 'shortdash'
-                });
-                mapPolyline.setMap(kakaoMap);
+                for (let i = 0; i < pathCoords.length - 1; i++) {
+                    const leg = routedLegs[i];
+                    if (leg && leg.path && leg.path.length >= 2) {
+                        const kakaoLegPath = leg.path.map(pt => {
+                            const ll = new window.kakao.maps.LatLng(pt.lat, pt.lng);
+                            bounds.extend(ll);
+                            return ll;
+                        });
+                        const isHighlighted = highlightedSegIdx === i;
+
+                        const casingLine = new window.kakao.maps.Polyline({
+                            path: kakaoLegPath,
+                            strokeWeight: isHighlighted ? 9 : 7,
+                            strokeColor: '#ffffff',
+                            strokeOpacity: 0.92,
+                            strokeStyle: 'solid'
+                        });
+                        casingLine.setMap(kakaoMap);
+                        segmentPolylines.push(casingLine);
+
+                        const routeLine = new window.kakao.maps.Polyline({
+                            path: kakaoLegPath,
+                            strokeWeight: isHighlighted ? 5.5 : 4.5,
+                            strokeColor: isHighlighted ? '#4f46e5' : '#486848',
+                            strokeOpacity: 0.95,
+                            strokeStyle: 'solid'
+                        });
+                        routeLine.setMap(kakaoMap);
+                        segmentPolylines.push(routeLine);
+                    } else {
+                        const fallbackLine = new window.kakao.maps.Polyline({
+                            path: [pathCoords[i], pathCoords[i + 1]],
+                            strokeWeight: 4,
+                            strokeColor: '#5c835c',
+                            strokeOpacity: 0.75,
+                            strokeStyle: 'shortdash'
+                        });
+                        fallbackLine.setMap(kakaoMap);
+                        segmentPolylines.push(fallbackLine);
+                    }
+                }
             }
 
             // Draw GPS user origin marker & connector line to Step 1
@@ -1650,7 +2250,10 @@
             if (pathCoords.length > 0) {
                 currentBounds = bounds;
                 kakaoMap.setBounds(bounds, 55, 55, 55, 55);
-                document.getElementById('map-status-text').innerText = `${dong} ${pathCoords.length}개 스팟 동선 연결 완료`;
+                const hasRouted = routedLegs.length > 0 && routedLegs.some(Boolean);
+                document.getElementById('map-status-text').innerText = hasRouted
+                    ? `${dong} 실제 도보 동선 및 길안내 연결 완료`
+                    : `${dong} ${pathCoords.length}개 스팟 동선 연결 (도보 경로 탐색 중...)`;
             } else {
                 document.getElementById('map-status-text').innerText = `${dong} 위치 좌표를 찾지 못했습니다`;
             }
@@ -1792,11 +2395,7 @@
 
         function fitMapBounds() {
             if (!kakaoMap || !currentBounds) return;
-            if (activeInfoOverlay) {
-                activeInfoOverlay.setMap(null);
-                activeInfoOverlay = null;
-            }
-            kakaoMap.setBounds(currentBounds, 55, 55, 55, 55);
+            drawRouteOnMap(null);
         }
 
         function focusStepOnMap(idx) {
@@ -1831,6 +2430,14 @@
             const safeAddr = escapeHtml(meta.roadAddress || stepObj.item.address);
             const dirUrl = `https://map.kakao.com/link/to/${encodeURIComponent(meta.placeName || stepObj.item.name)},${meta.lat},${meta.lng}`;
             const detailUrl = meta.placeUrl || `https://map.kakao.com/link/map/${encodeURIComponent(meta.placeName || stepObj.item.name)},${meta.lat},${meta.lng}`;
+            let eventPopupLine = "";
+            if (stepObj.item.eventMeta) {
+                const ev = stepObj.item.eventMeta;
+                eventPopupLine = `
+                    <div class="text-[10px] text-indigo-700 font-medium mt-1">${escapeHtml(formatEventPeriodWithDays(ev))}</div>
+                    <div class="text-[10px] text-slate-500 truncate">${escapeHtml(getEventTimeDisplay(ev))}</div>
+                `;
+            }
 
             const cardEl = document.createElement('div');
             cardEl.className = 'kakao-info-card';
@@ -1841,6 +2448,7 @@
                 </div>
                 <div class="text-xs font-bold text-slate-800 truncate">${safeTitle}</div>
                 ${safePlace !== safeTitle ? `<div class="text-[11px] text-sage-600 font-medium truncate mt-0.5">추천 스팟: ${safePlace}</div>` : ''}
+                ${eventPopupLine}
                 <div class="text-[10px] text-slate-400 truncate mt-0.5 mb-2">${safeAddr}</div>
                 <div class="flex items-center gap-1.5 text-[11px] font-semibold">
                     <a href="${detailUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-1 bg-yellow-400 hover:bg-yellow-500 text-slate-900 rounded-md transition">카카오맵</a>
@@ -1881,7 +2489,7 @@
         }
 
         function resetFilters() {
-            document.getElementById('sido-select').selectedIndex = 0;
+            document.getElementById('sido-select').value = "서울특별시";
             updateSigungu();
             setTheme('전체');
         }
@@ -1905,6 +2513,34 @@
             document.getElementById('modal-time').innerText = item.time;
             document.getElementById('modal-addr').innerText = (meta && meta.roadAddress) ? meta.roadAddress : item.address;
             document.getElementById('modal-img').src = item.img;
+
+            // Event schedule details (date, weekday, time, fee, link)
+            const scheduleBox = document.getElementById('modal-event-schedule-box');
+            const eventLinkEl = document.getElementById('modal-event-link');
+            if (item.eventMeta) {
+                const ev = item.eventMeta;
+                const statusInfo = getEventStatusInfo(ev);
+                const feeStr = ev.fee ? `${ev.free || ""} (${ev.fee})`.trim() : (ev.free || "확인 필요");
+                const statusEl = document.getElementById('modal-event-status');
+                statusEl.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${statusInfo.badgeClass}`;
+                statusEl.innerText = statusInfo.text;
+
+                document.getElementById('modal-event-period').innerText = formatEventPeriodWithDays(ev);
+                document.getElementById('modal-event-time').innerText = getEventTimeDisplay(ev);
+                document.getElementById('modal-event-fee').innerText = `${feeStr} · 대상: ${ev.target || "누구나"}`;
+                scheduleBox.classList.remove('hidden');
+
+                const officialUrl = ev.org || ev.url;
+                if (officialUrl) {
+                    eventLinkEl.href = officialUrl;
+                    eventLinkEl.classList.remove('hidden');
+                } else {
+                    eventLinkEl.classList.add('hidden');
+                }
+            } else {
+                scheduleBox.classList.add('hidden');
+                eventLinkEl.classList.add('hidden');
+            }
 
             const encodedQuery = encodeURIComponent(`${item.address} ${item.name.replace(/\s*\(.*\)\s*/g, '')}`);
             if (meta && meta.lat && meta.lng) {
@@ -2095,7 +2731,7 @@
                 const dongs = REGION_DATA[rSido][rSigungu];
                 const rDong = dongs[Math.floor(Math.random() * dongs.length)];
 
-                const themes = ["체험", "문화", "액티비티", "힐링"];
+                const themes = ["체험", "문화", "액티비티", "힐링", "축제"];
                 rouletteResultTheme = themes[Math.floor(Math.random() * themes.length)];
                 rouletteLoc = { sido: rSido, sigungu: rSigungu, dong: rDong };
 
@@ -2127,6 +2763,143 @@
             setTheme(rouletteResultTheme);
             closeModal('roulette-modal');
             showToast(`${rouletteLoc.dong} [${rouletteResultTheme}] 코스가 설정되었습니다!`);
+        }
+
+        // =========================================================================
+        // Seoul Cultural Events Browser Modal
+        // =========================================================================
+        let filteredBrowserEvents = [];
+
+        function initEventsBrowser() {
+            const countBadge = document.getElementById('events-total-count');
+            if (countBadge) {
+                countBadge.innerText = String(SEOUL_EVENTS.length);
+            }
+            const guSelect = document.getElementById('events-filter-gu');
+            if (guSelect && REGION_DATA["서울특별시"]) {
+                const gus = Object.keys(REGION_DATA["서울특별시"]);
+                guSelect.innerHTML = `<option value="전체">서울 전체 자치구 (${SEOUL_EVENTS.length})</option>` +
+                    gus.map(g => {
+                        const cnt = SEOUL_EVENTS.filter(ev => ev.gu === g).length;
+                        return `<option value="${escapeHtml(g)}">${escapeHtml(g)} (${cnt})</option>`;
+                    }).join('');
+            }
+        }
+
+        function openEventsModal() {
+            const currentSido = document.getElementById('sido-select').value;
+            const currentGu = document.getElementById('sigungu-select').value;
+            const guSelect = document.getElementById('events-filter-gu');
+            if (currentSido === "서울특별시" && guSelect.querySelector(`option[value="${currentGu}"]`)) {
+                guSelect.value = currentGu;
+            } else {
+                guSelect.value = "전체";
+            }
+            renderEventsModalList();
+            document.getElementById('events-modal').classList.remove('hidden');
+        }
+
+        function renderEventsModalList() {
+            const gu = document.getElementById('events-filter-gu').value;
+            const cat = document.getElementById('events-filter-cat').value;
+            const fee = document.getElementById('events-filter-fee').value;
+            const query = (document.getElementById('events-filter-query').value || "").trim().toLowerCase();
+
+            filteredBrowserEvents = SEOUL_EVENTS.filter(ev => {
+                if (gu !== "전체" && ev.gu !== gu) return false;
+                if (fee === "무료" && ev.free !== "무료") return false;
+                if (cat !== "전체") {
+                    const c = String(ev.code || "");
+                    if (cat === "축제" && !c.startsWith("축제")) return false;
+                    if (cat === "전시" && !c.includes("전시")) return false;
+                    if (cat === "공연" && !/클래식|콘서트|국악|연극|뮤지컬|오페라|무용|독주|영화/.test(c)) return false;
+                    if (cat === "체험" && !/체험|교육/.test(c)) return false;
+                }
+                if (query) {
+                    const hay = `${ev.title} ${ev.place} ${ev.gu} ${ev.code}`.toLowerCase();
+                    if (!hay.includes(query)) return false;
+                }
+                return true;
+            }).sort((a, b) => {
+                const sa = getEventStatusInfo(a);
+                const sb = getEventStatusInfo(b);
+                if (sa.sortRank !== sb.sortRank) return sa.sortRank - sb.sortRank;
+                return (a.start || 0) - (b.start || 0);
+            });
+
+            document.getElementById('events-modal-count').innerText = `${filteredBrowserEvents.length}개의 행사 검색됨`;
+            const container = document.getElementById('events-list-container');
+
+            if (filteredBrowserEvents.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 text-slate-400 text-xs">조건에 맞는 서울 문화행사가 없습니다.</div>`;
+                return;
+            }
+
+            const renderSlice = filteredBrowserEvents.slice(0, 60);
+            container.innerHTML = renderSlice.map((ev, idx) => {
+                const statusInfo = getEventStatusInfo(ev);
+                const periodText = formatEventPeriodWithDays(ev);
+                const timeText = getEventTimeDisplay(ev);
+                const feeText = ev.fee ? `${ev.free || ""} (${ev.fee})`.trim() : (ev.free || "정보 확인");
+                const detailLink = ev.org || ev.url || "#";
+                const thumbImg = ev.img || "https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&w=300&q=80";
+
+                return `
+                    <div class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 flex flex-col sm:flex-row gap-3.5 hover:bg-white transition">
+                        <img src="${escapeHtml(thumbImg)}" alt="${escapeHtml(ev.title)}" onerror="this.src='https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&w=300&q=80'" class="w-full sm:w-24 h-36 sm:h-28 object-cover rounded-xl bg-slate-200 flex-shrink-0">
+                        <div class="flex-grow min-w-0 flex flex-col justify-between">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusInfo.badgeClass}">${escapeHtml(statusInfo.text)}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700">${escapeHtml(ev.code || "문화행사")}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${ev.free === '무료' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${escapeHtml(feeText)}</span>
+                                </div>
+                                <h4 class="text-sm font-bold text-slate-800 line-clamp-1">${escapeHtml(ev.title)}</h4>
+                                <div class="mt-1.5 space-y-0.5 text-[11px] text-slate-600">
+                                    <div><i class="fa-solid fa-location-dot text-slate-400 mr-1"></i><strong>${escapeHtml(ev.gu)}</strong> · ${escapeHtml(ev.place)}</div>
+                                    <div><i class="fa-regular fa-calendar-days text-indigo-500 mr-1"></i><strong>기간/요일:</strong> ${escapeHtml(periodText)}</div>
+                                    <div class="line-clamp-1"><i class="fa-regular fa-clock text-indigo-500 mr-1"></i><strong>시간/요일:</strong> ${escapeHtml(timeText)}</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-end gap-2 mt-2.5 pt-2 border-t border-slate-200/60 text-xs">
+                                ${detailLink !== "#" ? `<a href="${escapeHtml(detailLink)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg font-medium transition">안내 페이지</a>` : ""}
+                                <button onclick="selectEventForCourse(${idx})" class="px-3.5 py-1.5 bg-sage-500 hover:bg-sage-600 text-white rounded-lg font-bold transition flex items-center gap-1">
+                                    <i class="fa-solid fa-route text-[11px]"></i>
+                                    <span>이 행사로 코스 짜기</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('') + (filteredBrowserEvents.length > 60 ? `<p class="text-center text-[11px] text-slate-400 py-2">상위 60건만 표시 중입니다. 자치구나 검색어를 입력해 좁혀보세요.</p>` : "");
+        }
+
+        function selectEventForCourse(sliceIdx) {
+            const ev = filteredBrowserEvents[sliceIdx];
+            if (!ev) return;
+
+            const seoulData = REGION_DATA["서울특별시"];
+            if (!seoulData || !seoulData[ev.gu]) {
+                showToast("해당 자치구 정보를 찾을 수 없습니다.");
+                return;
+            }
+
+            document.getElementById('sido-select').value = "서울특별시";
+            updateSigungu();
+            document.getElementById('sigungu-select').value = ev.gu;
+            updateDong();
+
+            // Pick a dong matching the place name if possible, else keep first dong
+            const dongs = seoulData[ev.gu];
+            const matchingDong = dongs.find(d => ev.place && ev.place.includes(d.replace(/\(.*\)/g, '').replace(/동$/, '')));
+            if (matchingDong) {
+                document.getElementById('dong-select').value = matchingDong;
+            }
+
+            pinnedSeoulEvent = ev;
+            filterCourses();
+            closeModal('events-modal');
+            showToast(`'${ev.title}' 중심으로 주변 동선을 구성했습니다!`);
         }
     </script>
 </body>
