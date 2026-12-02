@@ -1753,7 +1753,7 @@
 
             renderTimelineCards();
             updateRouteSummary();
-            renderCourseOnMap();
+            renderCourseOnMap(idx);
             showToast(`${idx + 1}코스(${targetStep.catKey})를 새로운 장소로 변경했습니다!`);
         }
 
@@ -2085,13 +2085,17 @@
             });
         }
 
-        // Resolve coordinates with 2-stage radius anchor search (Idea 3) + Subway search (Idea 5)
-        async function renderCourseOnMap() {
+        // Resolve coordinates with 2-stage radius anchor search (supports single-step refresh via onlyIdx)
+        async function renderCourseOnMap(onlyIdx = null) {
             if (!kakaoSdkReady || !kakaoMap || currentSteps.length === 0) return;
 
             const token = ++mapRenderToken;
             clearMapObjects();
-            resolvedSpotMeta = new Array(currentSteps.length).fill(null);
+            if (onlyIdx === null) {
+                resolvedSpotMeta = new Array(currentSteps.length).fill(null);
+            } else {
+                resolvedSpotMeta[onlyIdx] = null;
+            }
 
             const sido = document.getElementById('sido-select').value;
             const sigungu = document.getElementById('sigungu-select').value;
@@ -2146,6 +2150,14 @@
 
             const usedPlaceNames = new Set();
             const usedCoords = [];
+            if (onlyIdx !== null) {
+                resolvedSpotMeta.forEach((m, i) => {
+                    if (i !== onlyIdx && m) {
+                        usedPlaceNames.add(String(m.placeName || currentSteps[i].item.name).trim().toLowerCase());
+                        usedCoords.push({ lat: m.lat, lng: m.lng });
+                    }
+                });
+            }
             const isDuplicatePlace = (name, lat, lng) => {
                 const norm = String(name || '').trim().toLowerCase();
                 if (norm && usedPlaceNames.has(norm)) return true;
@@ -2168,9 +2180,12 @@
                 return fallbackCandidate;
             };
 
-            // Stage 2: Resolve all steps sequentially to prevent duplicates & enforce category separation
-            const results = [];
+            // Stage 2: Resolve all steps (or only onlyIdx) sequentially to prevent duplicates
+            const results = onlyIdx !== null ? resolvedSpotMeta.slice() : [];
             for (let idx = 0; idx < currentSteps.length; idx++) {
+                if (onlyIdx !== null && idx !== onlyIdx) {
+                    continue;
+                }
                 const stepObj = currentSteps[idx];
                 if (stepObj.item.coords) {
                     const pName = (stepObj.item.eventMeta && stepObj.item.eventMeta.place) ? stepObj.item.eventMeta.place : stepObj.item.name;
@@ -2220,7 +2235,7 @@
                     const lng = parseFloat(top.x);
                     usedPlaceNames.add(String(top.place_name).trim().toLowerCase());
                     usedCoords.push({ lat, lng });
-                    results.push({
+                    const metaObj = {
                         lat,
                         lng,
                         placeName: top.place_name,
@@ -2228,19 +2243,21 @@
                         placeUrl: top.place_url,
                         categoryName: top.category_name || "",
                         phone: top.phone || ""
-                    });
+                    };
+                    if (onlyIdx !== null) results[idx] = metaObj; else results.push(metaObj);
                 } else if (anchorCoords) {
                     const offsets = [[0.0012, -0.0014], [0.0005, 0.0012], [-0.0011, 0.0008], [-0.0006, -0.0012]];
                     const [dLat, dLng] = offsets[idx % offsets.length];
-                    results.push({
+                    const metaObj = {
                         lat: anchorCoords.lat + dLat,
                         lng: anchorCoords.lng + dLng,
                         placeName: stepObj.item.name,
                         roadAddress: stepObj.item.address,
                         placeUrl: ""
-                    });
+                    };
+                    if (onlyIdx !== null) results[idx] = metaObj; else results.push(metaObj);
                 } else {
-                    results.push(null);
+                    if (onlyIdx !== null) results[idx] = null; else results.push(null);
                 }
             }
             if (token !== mapRenderToken) return;
@@ -2500,24 +2517,56 @@
             const pathCoords = [];
             const bounds = new window.kakao.maps.LatLngBounds();
 
+            // Group markers that share the same building/location (< 20m) so both numbers are visible
+            const markerGroups = [];
             resolvedSpotMeta.forEach((meta, idx) => {
                 if (!meta) return;
                 const pos = new window.kakao.maps.LatLng(meta.lat, meta.lng);
                 pathCoords.push(pos);
                 bounds.extend(pos);
 
-                const stepObj = currentSteps[idx];
-                const markerEl = document.createElement('button');
-                markerEl.type = 'button';
-                markerEl.className = 'kakao-step-marker';
-                markerEl.style.backgroundColor = STEP_MARKER_COLORS[stepObj.colorIdx];
-                markerEl.textContent = String(idx + 1);
-                markerEl.title = stepObj.item.name;
-                markerEl.addEventListener('click', () => focusStepOnMap(idx));
+                const existing = markerGroups.find(g => calcWalkMetrics(g.lat, g.lng, meta.lat, meta.lng).meters < 20);
+                if (existing) {
+                    existing.indices.push(idx);
+                } else {
+                    markerGroups.push({ lat: meta.lat, lng: meta.lng, pos, indices: [idx] });
+                }
+            });
+
+            markerGroups.forEach(group => {
+                let contentEl;
+                if (group.indices.length === 1) {
+                    const idx = group.indices[0];
+                    const stepObj = currentSteps[idx];
+                    contentEl = document.createElement('button');
+                    contentEl.type = 'button';
+                    contentEl.className = 'kakao-step-marker';
+                    contentEl.style.backgroundColor = STEP_MARKER_COLORS[stepObj.colorIdx];
+                    contentEl.textContent = String(idx + 1);
+                    contentEl.title = stepObj.item.name;
+                    contentEl.addEventListener('click', () => focusStepOnMap(idx));
+                } else {
+                    contentEl = document.createElement('div');
+                    contentEl.className = 'inline-flex items-center gap-1 bg-white/95 p-1 rounded-full shadow-lg border border-slate-200';
+                    group.indices.forEach(idx => {
+                        const stepObj = currentSteps[idx];
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'kakao-step-marker';
+                        btn.style.width = '26px';
+                        btn.style.height = '26px';
+                        btn.style.fontSize = '12px';
+                        btn.style.backgroundColor = STEP_MARKER_COLORS[stepObj.colorIdx];
+                        btn.textContent = String(idx + 1);
+                        btn.title = stepObj.item.name;
+                        btn.addEventListener('click', () => focusStepOnMap(idx));
+                        contentEl.appendChild(btn);
+                    });
+                }
 
                 const overlay = new window.kakao.maps.CustomOverlay({
-                    position: pos,
-                    content: markerEl,
+                    position: group.pos,
+                    content: contentEl,
                     yAnchor: 0.5,
                     zIndex: 4
                 });
