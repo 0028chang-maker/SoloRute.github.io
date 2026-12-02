@@ -278,6 +278,26 @@
                     </p>
                 </div>
 
+                <!-- Max Walking Distance Selector (1km ~ 10km) -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-2.5">
+                    <label for="max-walk-km" class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                        <i class="fa-solid fa-shoe-prints text-sage-500"></i>
+                        <span>최대 총 도보 이동 거리</span>
+                    </label>
+                    <select id="max-walk-km" class="bg-white border border-slate-200 text-slate-800 py-1.5 px-3 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sage-500 cursor-pointer">
+                        <option value="1">1km 이내</option>
+                        <option value="2" selected>2km 이내 (기본)</option>
+                        <option value="3">3km 이내</option>
+                        <option value="4">4km 이내</option>
+                        <option value="5">5km 이내</option>
+                        <option value="6">6km 이내</option>
+                        <option value="7">7km 이내</option>
+                        <option value="8">8km 이내</option>
+                        <option value="9">9km 이내</option>
+                        <option value="10">10km 이내</option>
+                    </select>
+                </div>
+
                 <!-- Action Buttons (Single Random Button + Apply Button) -->
                 <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
                     <button type="button" onclick="startSelectedCourse()" class="flex-1 py-3 bg-sage-500 hover:bg-sage-600 text-white font-bold rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2">
@@ -295,6 +315,12 @@
 
         <!-- Course Result Section (Hidden on initial page load until search/category/random/saved load) -->
         <div id="course-result-section" class="hidden">
+
+        <!-- Notice Banner when Walk/Park is skipped (> 1km away) -->
+        <div id="walk-skip-notice" class="hidden mb-4 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 font-medium flex items-center gap-2">
+            <i class="fa-solid fa-circle-info text-amber-500"></i>
+            <span>주변에 가까운 산책 코스가 존재하지 않습니다. 산책 코스를 제외하고 나머지 코스를 추천합니다.</span>
+        </div>
 
         <!-- Course Display Header -->
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 pb-4 border-b border-slate-200 gap-3">
@@ -1531,7 +1557,7 @@
                     mapQuery: `${food.name} ${food.gu || sigungu}`,
                     time: "50분",
                     img: areaData.food.img,
-                    desc: `${food.gu || sigungu}에서 영업 중인 실제 음식점(${food.cat})입니다. 혼자서도 편안하게 식사를 즐겨보세요.`,
+                    desc: `${food.cat || "음식점"} · ${food.addr}`,
                     tip: food.tel ? `전화: ${food.tel}. 영업시간 확인 후 방문하시면 좋습니다.` : "피크타임(12~13시)을 살짝 피해 방문하면 더욱 여유롭습니다.",
                     address: food.addr,
                     theme: food.cat || "음식점"
@@ -1567,7 +1593,7 @@
                 mapQuery: `${cafe.name} ${cafe.gu || sigungu}`,
                 time: "60분",
                 img: areaData.cafe.img,
-                desc: `${cafe.gu || sigungu}에서 영업 중인 실제 카페(${cafe.cat})입니다. 커피와 디저트를 즐기며 여유를 만끽하세요.`,
+                desc: `${cafe.cat || "카페"} · ${cafe.addr}`,
                 tip: cafe.tel ? `전화: ${cafe.tel}. 창가나 구석 자리에서 독서하기 좋습니다.` : "창가 자리에 앉아 오늘 하루를 정리해 보세요.",
                 address: cafe.addr,
                 theme: cafe.cat || "카페"
@@ -1960,15 +1986,21 @@
                 });
             });
 
-            const keywordSearchPromise = (query, options) => new Promise((resolve) => {
+            const keywordSearchListPromise = (query, options) => new Promise((resolve) => {
                 places.keywordSearch(query, (data, status) => {
                     if (status === window.kakao.maps.services.Status.OK && data.length > 0) {
-                        resolve(data[0]);
+                        resolve(data);
                     } else {
-                        resolve(null);
+                        resolve([]);
                     }
                 }, options || {});
             });
+
+            const walkNoticeEl = document.getElementById('walk-skip-notice');
+            if (walkNoticeEl) walkNoticeEl.classList.add('hidden');
+
+            const maxWalkKm = parseInt((document.getElementById('max-walk-km') && document.getElementById('max-walk-km').value) || '2', 10);
+            const searchRadius = Math.min(3000, Math.max(400, Math.round((maxWalkKm * 1000) / Math.max(1, currentSteps.length))));
 
             // Stage 1: Resolve anchor coordinate (Event -> Park -> Step 1 -> Dong center)
             const eventStep = currentSteps.find(s => s.item.eventMeta && s.item.coords);
@@ -1985,93 +2017,123 @@
             }
             if (token !== mapRenderToken) return;
 
-            // Stage 2: Resolve all steps within 550m radius of anchorCoords so total walking distance <= 2km
-            const resolveStepLocation = async (stepObj, idx) => {
+            const usedPlaceNames = new Set();
+            const usedCoords = [];
+            const isDuplicatePlace = (name, lat, lng) => {
+                const norm = String(name || '').trim().toLowerCase();
+                if (norm && usedPlaceNames.has(norm)) return true;
+                return usedCoords.some(c => calcWalkMetrics(c.lat, c.lng, lat, lng).meters < 25);
+            };
+            const pickUnusedFromList = (list, catKey) => {
+                for (const item of list) {
+                    const lat = parseFloat(item.y);
+                    const lng = parseFloat(item.x);
+                    if (isDuplicatePlace(item.place_name, lat, lng)) continue;
+                    if (catKey === '혼밥' && /카페|커피|디저트|제과|베이커리|찻집/.test(item.category_name || '')) continue;
+                    return item;
+                }
+                return null;
+            };
+
+            // Stage 2: Resolve all steps sequentially to prevent duplicates & enforce category separation
+            const results = [];
+            for (let idx = 0; idx < currentSteps.length; idx++) {
+                const stepObj = currentSteps[idx];
                 if (stepObj.item.coords) {
-                    return {
+                    const pName = (stepObj.item.eventMeta && stepObj.item.eventMeta.place) ? stepObj.item.eventMeta.place : stepObj.item.name;
+                    usedPlaceNames.add(String(pName).trim().toLowerCase());
+                    usedCoords.push({ lat: stepObj.item.coords.lat, lng: stepObj.item.coords.lng });
+                    results.push({
                         lat: stepObj.item.coords.lat,
                         lng: stepObj.item.coords.lng,
-                        placeName: (stepObj.item.eventMeta && stepObj.item.eventMeta.place) ? stepObj.item.eventMeta.place : stepObj.item.name,
+                        placeName: pName,
                         roadAddress: stepObj.item.address,
                         placeUrl: ""
-                    };
+                    });
+                    continue;
                 }
 
                 const query = stepObj.item.mapQuery || `${sigungu} ${cleanDong}`;
+                const catGroup = stepObj.catKey === '혼밥' ? 'FD6' : (stepObj.catKey === '카페' ? 'CE7' : undefined);
                 let top = null;
 
                 if (anchorCoords) {
                     const anchorLatLng = new window.kakao.maps.LatLng(anchorCoords.lat, anchorCoords.lng);
-                    top = await keywordSearchPromise(query, {
-                        location: anchorLatLng,
-                        radius: 550,
-                        sort: window.kakao.maps.services.SortBy.ACCURACY
-                    });
+                    const opts1 = { location: anchorLatLng, radius: searchRadius, sort: window.kakao.maps.services.SortBy.ACCURACY };
+                    if (catGroup) opts1.category_group_code = catGroup;
+                    top = pickUnusedFromList(await keywordSearchListPromise(query, opts1), stepObj.catKey);
+
                     if (!top) {
                         const fallbackQuery = stepObj.catKey === '혼밥' ? `${sigungu} 맛집` : (stepObj.catKey === '카페' ? `${sigungu} 카페` : `${sigungu} ${cleanDong}`);
-                        top = await keywordSearchPromise(fallbackQuery, {
-                            location: anchorLatLng,
-                            radius: 550,
-                            sort: window.kakao.maps.services.SortBy.DISTANCE
-                        });
+                        const opts2 = { location: anchorLatLng, radius: searchRadius, sort: window.kakao.maps.services.SortBy.DISTANCE };
+                        if (catGroup) opts2.category_group_code = catGroup;
+                        top = pickUnusedFromList(await keywordSearchListPromise(fallbackQuery, opts2), stepObj.catKey);
                     }
                     if (!top) {
-                        const fallbackQuery2 = stepObj.catKey === '혼밥' ? `맛집` : (stepObj.catKey === '카페' ? `카페` : cleanDong);
-                        top = await keywordSearchPromise(fallbackQuery2, {
-                            location: anchorLatLng,
-                            radius: 900,
-                            sort: window.kakao.maps.services.SortBy.DISTANCE
-                        });
+                        const fallbackQuery2 = stepObj.catKey === '혼밥' ? `식당` : (stepObj.catKey === '카페' ? `카페` : cleanDong);
+                        const opts3 = { location: anchorLatLng, radius: Math.max(searchRadius, 1200), sort: window.kakao.maps.services.SortBy.DISTANCE };
+                        if (catGroup) opts3.category_group_code = catGroup;
+                        top = pickUnusedFromList(await keywordSearchListPromise(fallbackQuery2, opts3), stepObj.catKey);
                     }
                 } else {
-                    top = await keywordSearchPromise(query);
+                    const opts = catGroup ? { category_group_code: catGroup } : {};
+                    top = pickUnusedFromList(await keywordSearchListPromise(query, opts), stepObj.catKey);
                 }
 
+                if (token !== mapRenderToken) return;
+
                 if (top) {
-                    return {
-                        lat: parseFloat(top.y),
-                        lng: parseFloat(top.x),
+                    const lat = parseFloat(top.y);
+                    const lng = parseFloat(top.x);
+                    usedPlaceNames.add(String(top.place_name).trim().toLowerCase());
+                    usedCoords.push({ lat, lng });
+                    results.push({
+                        lat,
+                        lng,
                         placeName: top.place_name,
                         roadAddress: top.road_address_name || top.address_name,
                         placeUrl: top.place_url,
                         categoryName: top.category_name || "",
                         phone: top.phone || ""
-                    };
-                }
-                if (stepObj.item.coords) {
-                    return {
-                        lat: stepObj.item.coords.lat,
-                        lng: stepObj.item.coords.lng,
-                        placeName: stepObj.item.name,
-                        roadAddress: stepObj.item.address,
-                        placeUrl: ""
-                    };
-                }
-                if (anchorCoords) {
-                    const offsets = [
-                        [0.0012, -0.0014],
-                        [0.0005, 0.0012],
-                        [-0.0011, 0.0008],
-                        [-0.0006, -0.0012]
-                    ];
+                    });
+                } else if (anchorCoords) {
+                    const offsets = [[0.0012, -0.0014], [0.0005, 0.0012], [-0.0011, 0.0008], [-0.0006, -0.0012]];
                     const [dLat, dLng] = offsets[idx % offsets.length];
-                    return {
+                    results.push({
                         lat: anchorCoords.lat + dLat,
                         lng: anchorCoords.lng + dLng,
                         placeName: stepObj.item.name,
                         roadAddress: stepObj.item.address,
                         placeUrl: ""
-                    };
+                    });
+                } else {
+                    results.push(null);
                 }
-                return null;
-            };
-
-            const results = await Promise.all(currentSteps.map((s, idx) => resolveStepLocation(s, idx)));
+            }
             if (token !== mapRenderToken) return;
 
             resolvedSpotMeta = results;
 
-            // Replace generic dynamic template titles/addresses with actual Kakao Places results
+            // Check if 산책/공원 is > 1km away from all other steps; if so, skip it with notice
+            const walkIdx = currentSteps.findIndex(s => s.catKey === '산책');
+            if (walkIdx >= 0 && currentSteps.length > 1 && resolvedSpotMeta[walkIdx]) {
+                const wMeta = resolvedSpotMeta[walkIdx];
+                let minDist = Infinity;
+                resolvedSpotMeta.forEach((m, i) => {
+                    if (i !== walkIdx && m) {
+                        const d = calcWalkMetrics(wMeta.lat, wMeta.lng, m.lat, m.lng).meters;
+                        if (d < minDist) minDist = d;
+                    }
+                });
+                if (minDist > 1000) {
+                    currentSteps.splice(walkIdx, 1);
+                    resolvedSpotMeta.splice(walkIdx, 1);
+                    if (walkNoticeEl) walkNoticeEl.classList.remove('hidden');
+                    showToast("주변에 가까운 산책 코스가 존재하지 않습니다. 산책 코스를 제외하고 추천합니다.");
+                }
+            }
+
+            // Sync titles, addresses, and descriptions with actual Kakao Places data
             currentSteps.forEach((s, idx) => {
                 const meta = resolvedSpotMeta[idx];
                 if (!s.item.eventMeta && !s.item.coords && meta && meta.placeName) {
@@ -2082,6 +2144,12 @@
                     if (meta.categoryName) {
                         const shortCat = meta.categoryName.split('>').pop().trim();
                         s.item.theme = shortCat || s.item.theme;
+                        s.item.desc = `${meta.categoryName} · ${meta.roadAddress || s.item.address}`;
+                    } else if (meta.roadAddress) {
+                        s.item.desc = meta.roadAddress;
+                    }
+                    if (meta.phone) {
+                        s.item.tip = `전화: ${meta.phone}. 방문 전 영업시간을 확인해 보세요.`;
                     }
                 }
             });
