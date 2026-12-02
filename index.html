@@ -1192,7 +1192,7 @@
             const dongs = REGION_DATA["서울특별시"][randomGu] || [];
             const randomDong = dongs[Math.floor(Math.random() * dongs.length)] || "";
             const dongSelect = document.getElementById('dong-select');
-            dongSelect.innerHTML = dongs.map(d => `<option value="${d}">${d}</option>`).join('');
+            dongSelect.innerHTML = `<option value="">선택안함 (구 전체)</option>` + dongs.map(d => `<option value="${d}">${d}</option>`).join('');
             if (randomDong) dongSelect.value = randomDong;
         }
 
@@ -1213,7 +1213,7 @@
             const sigungu = document.getElementById('sigungu-select').value;
             const dongSelect = document.getElementById('dong-select');
             const dongs = (REGION_DATA[sido] && REGION_DATA[sido][sigungu]) ? REGION_DATA[sido][sigungu] : [];
-            dongSelect.innerHTML = dongs.map(d => `<option value="${d}">${d}</option>`).join('');
+            dongSelect.innerHTML = `<option value="">선택안함 (구 전체)</option>` + dongs.map(d => `<option value="${d}">${d}</option>`).join('');
             if (!document.getElementById('course-result-section').classList.contains('hidden')) {
                 filterCourses();
             }
@@ -1689,8 +1689,9 @@
                 ? selectedCategoryOrder.slice()
                 : ['산책', '혼밥', '문화체험', '카페'];
 
+            const dongLabel = dong ? `${sigungu} ${dong}` : `${sigungu} 전체`;
             document.getElementById('current-badge').innerText = `${orderToUse.length}개 코스 · ${orderToUse.join(' → ')}`;
-            document.getElementById('course-title-display').innerText = `${sigungu} ${dong} 나홀로 추천 코스`;
+            document.getElementById('course-title-display').innerText = `${dongLabel} 나홀로 추천 코스`;
 
             const areaData = generateDynamicCourse(sido, sigungu, dong);
 
@@ -1733,19 +1734,103 @@
             const sido = document.getElementById('sido-select').value;
             const sigungu = document.getElementById('sigungu-select').value;
             const dong = document.getElementById('dong-select').value;
+            const dongLabel = dong || `${sigungu} 전체`;
             const areaData = generateDynamicCourse(sido, sigungu, dong);
 
-            lastRecommendedNamesByCat[targetStep.catKey] = targetStep.item.name;
-            if (targetStep.catKey === '문화체험') {
-                pinnedSeoulEvent = null;
-            }
+            const otherNames = new Set(
+                currentSteps.filter((_, i) => i !== idx).map(s => String(s.item.name || '').trim())
+            );
+            const currentName = String(targetStep.item.name || '').trim();
+            const maxWalkKm = parseInt((document.getElementById('max-walk-km') && document.getElementById('max-walk-km').value) || '2', 10);
+            const allowedRadius = Math.max(1000, Math.round((maxWalkKm * 1000) / Math.max(1, currentSteps.length)));
 
             let anchorHint = null;
             const otherMeta = resolvedSpotMeta.find((m, i) => i !== idx && m && m.lat && m.lng);
             if (otherMeta) {
                 anchorHint = { lat: otherMeta.lat, lng: otherMeta.lng };
+            } else if (resolvedSpotMeta[idx] && resolvedSpotMeta[idx].lat && resolvedSpotMeta[idx].lng) {
+                anchorHint = { lat: resolvedSpotMeta[idx].lat, lng: resolvedSpotMeta[idx].lng };
             }
 
+            if (targetStep.catKey === '산책') {
+                const candidates = SEOUL_PARKS.filter(p => {
+                    if (!p.lat || !p.lng) return false;
+                    if (p.name === currentName || otherNames.has(p.name)) return false;
+                    if (anchorHint && calcWalkMetrics(anchorHint.lat, anchorHint.lng, p.lat, p.lng).meters > allowedRadius) return false;
+                    return true;
+                });
+                if (candidates.length === 0) {
+                    drawRouteOnMap();
+                    showToast("해당 범위 내에 변경 가능한 산책 코스가 존재하지 않습니다.");
+                    return;
+                }
+                const park = pickRandomFromArray(candidates);
+                lastRecommendedNamesByCat["산책"] = currentName;
+                currentSteps[idx] = {
+                    colorIdx: 0, catKey: "산책", cat: "산책/공원", icon: "fa-person-walking-luggage", color: "text-emerald-500", bg: "bg-emerald-50",
+                    item: {
+                        name: park.name,
+                        mapQuery: `${park.gu || sigungu} ${park.name}`,
+                        coords: { lat: park.lat, lng: park.lng },
+                        time: "50분",
+                        img: park.img || areaData.walk.img,
+                        desc: park.desc || `${park.gu || sigungu}의 대표적인 도심 속 공원 산책 코스입니다.`,
+                        tip: park.tel ? `문의: ${park.tel}. 편한 운동화를 신고 여유롭게 걸어보세요.` : "편한 운동화를 신고 여유롭게 산책해 보세요.",
+                        address: park.addr || `${sido} ${park.gu || sigungu}`,
+                        theme: "공원/산책"
+                    }
+                };
+                resolvedSpotMeta[idx] = {
+                    lat: park.lat,
+                    lng: park.lng,
+                    placeName: park.name,
+                    roadAddress: park.addr || `${sido} ${park.gu || sigungu}`,
+                    placeUrl: ""
+                };
+                routedLegs = [];
+                refreshStationsAndDraw();
+                showToast(`${idx + 1}코스(산책)를 '${park.name}'(으)로 변경했습니다!`);
+                return;
+            }
+
+            if (targetStep.catKey === '문화체험') {
+                pinnedSeoulEvent = null;
+                const estArrivalMin = getStartTimeMinutes() + 60;
+                const activeEvents = SEOUL_EVENTS.filter(ev => {
+                    if (!ev.lat || !ev.lng) return false;
+                    if (getEventStatusInfo(ev).sortRank === 3) return false;
+                    if (!isEventOpenAtMinute(ev, estArrivalMin)) return false;
+                    if (ev.title === currentName || otherNames.has(ev.title)) return false;
+                    if (anchorHint && calcWalkMetrics(anchorHint.lat, anchorHint.lng, ev.lat, ev.lng).meters > allowedRadius) return false;
+                    return true;
+                });
+                if (activeEvents.length === 0) {
+                    drawRouteOnMap();
+                    showToast("해당 범위 내에 변경 가능한 문화행사 코스가 존재하지 않습니다.");
+                    return;
+                }
+                const chosenEvent = pickRandomFromArray(activeEvents);
+                lastRecommendedNamesByCat["문화체험"] = currentName;
+                const evItem = buildEventCourseItem(chosenEvent, sido, chosenEvent.gu || sigungu);
+                currentSteps[idx] = {
+                    colorIdx: 2, catKey: "문화체험", cat: `서울 문화행사 (${evItem.eventMeta.code || evItem.theme})`, icon: "fa-masks-theater", color: "text-indigo-500", bg: "bg-indigo-50",
+                    item: evItem
+                };
+                resolvedSpotMeta[idx] = {
+                    lat: chosenEvent.lat,
+                    lng: chosenEvent.lng,
+                    placeName: chosenEvent.place || chosenEvent.title,
+                    roadAddress: evItem.address,
+                    placeUrl: ""
+                };
+                routedLegs = [];
+                refreshStationsAndDraw();
+                showToast(`${idx + 1}코스(문화체험)를 '${chosenEvent.title}'(으)로 변경했습니다!`);
+                return;
+            }
+
+            // 혼밥 / 카페: re-resolve only this step via Kakao Places within searchRadius
+            lastRecommendedNamesByCat[targetStep.catKey] = currentName;
             const newStep = buildStepForCategory(targetStep.catKey, sido, sigungu, dong, areaData, anchorHint);
             currentSteps[idx] = newStep;
             resolvedSpotMeta[idx] = null;
@@ -2100,6 +2185,7 @@
             const sido = document.getElementById('sido-select').value;
             const sigungu = document.getElementById('sigungu-select').value;
             const dong = document.getElementById('dong-select').value;
+            const dongLabel = dong || `${sigungu} 전체`;
             const cleanDong = dong.replace(/\(.*\)/g, "").trim();
 
             document.getElementById('map-status-text').innerText = `${dong} 반경 1km 내 동선을 탐색 중...`;
@@ -2513,7 +2599,9 @@
             if (!kakaoSdkReady || !kakaoMap) return;
             clearMapObjects();
 
+            const sigungu = document.getElementById('sigungu-select').value;
             const dong = document.getElementById('dong-select').value;
+            const dongLabel = dong || `${sigungu} 전체`;
             const pathCoords = [];
             const bounds = new window.kakao.maps.LatLngBounds();
 
@@ -2677,10 +2765,10 @@
                 kakaoMap.setBounds(bounds, 55, 55, 55, 55);
                 const hasRouted = routedLegs.length > 0 && routedLegs.some(Boolean);
                 document.getElementById('map-status-text').innerText = hasRouted
-                    ? `${dong} 실제 도보 동선 및 길안내 연결 완료`
-                    : `${dong} ${pathCoords.length}개 스팟 동선 연결 (도보 경로 탐색 중...)`;
+                    ? `${dongLabel} 실제 도보 동선 및 길안내 연결 완료`
+                    : `${dongLabel} ${pathCoords.length}개 스팟 동선 연결 (도보 경로 탐색 중...)`;
             } else {
-                document.getElementById('map-status-text').innerText = `${dong} 위치 좌표를 찾지 못했습니다`;
+                document.getElementById('map-status-text').innerText = `${dongLabel} 위치 좌표를 찾지 못했습니다`;
             }
         }
 
@@ -2972,6 +3060,7 @@
             const sido = document.getElementById('sido-select').value;
             const sigungu = document.getElementById('sigungu-select').value;
             const dong = document.getElementById('dong-select').value;
+            const dongLabel = dong || `${sigungu} 전체`;
             const catOrder = currentSteps.map(s => s.catKey || s.cat);
 
             const courseObj = {
@@ -3083,7 +3172,9 @@
         }
 
         function shareCourse() {
+            const sigungu = document.getElementById('sigungu-select').value;
             const dong = document.getElementById('dong-select').value;
+            const dongLabel = dong || `${sigungu} 전체`;
             const lines = currentSteps.map((s, i) => `${i + 1}. ${s.cat}: ${s.item.name}`);
             const stayText = document.getElementById('summary-stay-time').innerText;
             const walkText = document.getElementById('summary-walk-distance').innerText;
