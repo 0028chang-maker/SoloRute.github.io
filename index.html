@@ -278,24 +278,36 @@
                     </p>
                 </div>
 
-                <!-- Max Walking Distance Selector (1km ~ 10km) -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-2.5">
-                    <label for="max-walk-km" class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                        <i class="fa-solid fa-shoe-prints text-sage-500"></i>
-                        <span>최대 총 도보 이동 거리</span>
-                    </label>
-                    <select id="max-walk-km" class="bg-white border border-slate-200 text-slate-800 py-1.5 px-3 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sage-500 cursor-pointer">
-                        <option value="1">1km 이내</option>
-                        <option value="2" selected>2km 이내 (기본)</option>
-                        <option value="3">3km 이내</option>
-                        <option value="4">4km 이내</option>
-                        <option value="5">5km 이내</option>
-                        <option value="6">6km 이내</option>
-                        <option value="7">7km 이내</option>
-                        <option value="8">8km 이내</option>
-                        <option value="9">9km 이내</option>
-                        <option value="10">10km 이내</option>
-                    </select>
+                <!-- Max Walking Distance & Start Time Selector -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-2.5">
+                        <label for="max-walk-km" class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                            <i class="fa-solid fa-shoe-prints text-sage-500"></i>
+                            <span>최대 도보 거리</span>
+                        </label>
+                        <select id="max-walk-km" class="bg-white border border-slate-200 text-slate-800 py-1.5 px-3 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sage-500 cursor-pointer">
+                            <option value="1">1km 이내</option>
+                            <option value="2" selected>2km 이내 (기본)</option>
+                            <option value="3">3km 이내</option>
+                            <option value="4">4km 이내</option>
+                            <option value="5">5km 이내</option>
+                            <option value="6">6km 이내</option>
+                            <option value="7">7km 이내</option>
+                            <option value="8">8km 이내</option>
+                            <option value="9">9km 이내</option>
+                            <option value="10">10km 이내</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-2.5">
+                        <label for="start-time-input" class="text-xs font-semibold text-slate-700 flex items-center gap-1.5 shrink-0">
+                            <i class="fa-regular fa-clock text-sage-500"></i>
+                            <span>출발 시간</span>
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <input id="start-time-input" type="time" onchange="onStartTimeChange()" class="bg-white border border-slate-200 text-slate-800 py-1 px-2 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sage-500">
+                            <button type="button" onclick="setStartTimeNow(true)" class="px-2 py-1.5 bg-sage-100 hover:bg-sage-200 text-sage-700 rounded-lg text-[11px] font-bold whitespace-nowrap transition">현재</button>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Action Buttons (Single Random Button + Apply Button) -->
@@ -353,8 +365,9 @@
                         <i class="fa-regular fa-clock"></i>
                     </span>
                     <div>
-                        <p class="text-[10px] text-slate-400 font-medium">총 체류 예상</p>
+                        <p class="text-[10px] text-slate-400 font-medium">총 체류 · 종료 예상</p>
                         <p id="summary-stay-time" class="font-bold text-slate-800">계산 중...</p>
+                        <p id="summary-finish-time" class="text-[11px] font-semibold text-sage-600"></p>
                     </div>
                 </div>
                 <div class="h-6 w-px bg-slate-100 hidden sm:block"></div>
@@ -947,6 +960,7 @@
         let districtEventPool = [];
         let districtEventIdx = 0;
         let pinnedSeoulEvent = null;
+        let lastRecommendedNamesByCat = {};
         let savedCourses = JSON.parse(localStorage.getItem('solo_saved_courses') || '[]');
 
         // Kakao Map State
@@ -971,12 +985,47 @@
 
         // Initialize App Dropdowns & Kakao Map (Do NOT show course on initial load)
         window.addEventListener('DOMContentLoaded', () => {
+            setStartTimeNow(false);
             initSelectors();
             initEventsBrowser();
             updateSavedCount();
             initKakaoMapFeature();
             updateCategoryOrderUI();
         });
+
+        function setStartTimeNow(triggerUpdate = false) {
+            const input = document.getElementById('start-time-input');
+            if (!input) return;
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            input.value = `${hh}:${mm}`;
+            if (triggerUpdate) onStartTimeChange();
+        }
+
+        function getStartTimeMinutes() {
+            const input = document.getElementById('start-time-input');
+            if (!input || !input.value || !/^\d{2}:\d{2}$/.test(input.value)) {
+                const now = new Date();
+                return now.getHours() * 60 + now.getMinutes();
+            }
+            const [h, m] = input.value.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function formatClockMinutes(totalMins) {
+            const wrapped = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+            const h = String(Math.floor(wrapped / 60)).padStart(2, '0');
+            const m = String(wrapped % 60).padStart(2, '0');
+            return `${h}:${m}`;
+        }
+
+        function onStartTimeChange() {
+            if (!document.getElementById('course-result-section').classList.contains('hidden')) {
+                renderTimelineCards();
+                updateRouteSummary();
+            }
+        }
 
         function getActiveKakaoKey() {
             const savedKey = (localStorage.getItem(KAKAO_KEY_STORAGE_NAME) || "").trim();
@@ -1435,28 +1484,47 @@
             return 0;
         }
 
-        function getDistrictEvents(guname, theme) {
-            const list = SEOUL_EVENTS.filter(ev => ev.gu === guname);
+        function isEventOpenAtMinute(ev, arrivalMin) {
+            const raw = String(ev.time || "").trim();
+            if (!raw) return true;
+            // Parse ranges like 10:00~21:30 or 18:00 ~ 23:00
+            const rangeMatch = raw.match(/(\d{1,2}):(\d{2})\s*[~\-]\s*(\d{1,2}):(\d{2})/);
+            if (rangeMatch) {
+                const openMin = parseInt(rangeMatch[1], 10) * 60 + parseInt(rangeMatch[2], 10);
+                let closeMin = parseInt(rangeMatch[3], 10) * 60 + parseInt(rangeMatch[4], 10);
+                if (closeMin <= openMin) closeMin += 1440; // past midnight
+                const checkMin = arrivalMin < openMin && closeMin > 1440 ? arrivalMin + 1440 : arrivalMin;
+                return checkMin >= openMin - 30 && checkMin <= closeMin - 30;
+            }
+            // Single start time like 19:30 -> assume ~120m duration
+            const singleMatch = raw.match(/(\d{1,2}):(\d{2})/);
+            if (singleMatch) {
+                const startMin = parseInt(singleMatch[1], 10) * 60 + parseInt(singleMatch[2], 10);
+                return arrivalMin <= startMin + 90;
+            }
+            return true;
+        }
+
+        function getDistrictEvents(guname, theme, arrivalMin = null) {
+            // Strictly exclude events already ended as of today
+            const list = SEOUL_EVENTS.filter(ev => {
+                if (ev.gu !== guname) return false;
+                if (getEventStatusInfo(ev).sortRank === 3) return false;
+                if (typeof arrivalMin === 'number' && !isEventOpenAtMinute(ev, arrivalMin)) return false;
+                return true;
+            });
             if (list.length === 0) return [];
 
             return list.slice().sort((a, b) => {
-                // 1. Exclude ended events first
                 const sa = getEventStatusInfo(a);
                 const sb = getEventStatusInfo(b);
-                if ((sa.sortRank === 3) !== (sb.sortRank === 3)) {
-                    return sa.sortRank === 3 ? 1 : -1;
-                }
-                // 2. Theme match priority
                 const ta = getEventThemeMatchScore(a, theme);
                 const tb = getEventThemeMatchScore(b, theme);
                 if (ta !== tb) return tb - ta;
-                // 3. Solo-friendly (non-kids-only) priority
                 const ka = isKidsOnlyTarget(a.target) ? 1 : 0;
                 const kb = isKidsOnlyTarget(b.target) ? 1 : 0;
                 if (ka !== kb) return ka - kb;
-                // 4. Running now before upcoming
                 if (sa.sortRank !== sb.sortRank) return sa.sortRank - sb.sortRank;
-                // 5. Soonest start/end
                 return (a.start || 0) - (b.start || 0);
             });
         }
@@ -1481,8 +1549,14 @@
             };
         }
 
-        function pickRandomFromArray(arr) {
+        function pickRandomFromArray(arr, excludeName = null) {
             if (!arr || arr.length === 0) return null;
+            if (excludeName && arr.length > 1) {
+                const filtered = arr.filter(x => (x.name || x.title) !== excludeName);
+                if (filtered.length > 0) {
+                    return filtered[Math.floor(Math.random() * filtered.length)];
+                }
+            }
             return arr[Math.floor(Math.random() * arr.length)];
         }
 
@@ -1524,16 +1598,16 @@
                 let park = null;
                 if (parks.length > 0 && anchorHint) {
                     const nearby = parks.filter(p => calcWalkMetrics(anchorHint.lat, anchorHint.lng, p.lat, p.lng).meters <= 1000);
-                    park = nearby.length > 0 ? pickRandomFromArray(nearby) : parks.slice().sort((a, b) =>
+                    park = nearby.length > 0 ? pickRandomFromArray(nearby, lastRecommendedNamesByCat["산책"]) : parks.slice().sort((a, b) =>
                         calcWalkMetrics(anchorHint.lat, anchorHint.lng, a.lat, a.lng).meters -
                         calcWalkMetrics(anchorHint.lat, anchorHint.lng, b.lat, b.lng).meters
                     )[0];
                 } else if (parks.length > 0) {
-                    park = pickRandomFromArray(parks);
+                    park = pickRandomFromArray(parks, lastRecommendedNamesByCat["산책"]);
                 } else if (anchorHint) {
                     park = findNearestPark(anchorHint.lat, anchorHint.lng);
                 } else {
-                    park = pickRandomFromArray(SEOUL_PARKS);
+                    park = pickRandomFromArray(SEOUL_PARKS, lastRecommendedNamesByCat["산책"]);
                 }
                 const item = {
                     name: park.name,
@@ -1551,7 +1625,7 @@
 
             if (catName === "혼밥") {
                 const foods = SEOUL_FOODS.filter(f => f.gu === sigungu);
-                const food = pickRandomFromArray(foods.length > 0 ? foods : SEOUL_FOODS);
+                const food = pickRandomFromArray(foods.length > 0 ? foods : SEOUL_FOODS, lastRecommendedNamesByCat["혼밥"]);
                 const item = {
                     name: food.name,
                     mapQuery: `${food.name} ${food.gu || sigungu}`,
@@ -1570,10 +1644,14 @@
                 if (pinnedSeoulEvent && pinnedSeoulEvent.gu === sigungu) {
                     chosenEvent = pinnedSeoulEvent;
                 } else {
-                    districtEventPool = getDistrictEvents(sigungu, "전체");
+                    const estArrivalMin = getStartTimeMinutes() + 60;
+                    districtEventPool = getDistrictEvents(sigungu, "전체", estArrivalMin);
+                    if (districtEventPool.length === 0) {
+                        districtEventPool = getDistrictEvents(sigungu, "전체");
+                    }
                     if (districtEventPool.length > 0) {
-                        const topSlice = districtEventPool.slice(0, Math.min(5, districtEventPool.length));
-                        chosenEvent = pickRandomFromArray(topSlice);
+                        const topSlice = districtEventPool.slice(0, Math.min(8, districtEventPool.length));
+                        chosenEvent = pickRandomFromArray(topSlice, lastRecommendedNamesByCat["문화체험"]);
                     } else if (anchorHint) {
                         chosenEvent = findNearestEvent(anchorHint.lat, anchorHint.lng);
                     } else {
@@ -1587,7 +1665,7 @@
 
             // "카페"
             const cafes = SEOUL_CAFES.filter(c => c.gu === sigungu);
-            const cafe = pickRandomFromArray(cafes.length > 0 ? cafes : SEOUL_CAFES);
+            const cafe = pickRandomFromArray(cafes.length > 0 ? cafes : SEOUL_CAFES, lastRecommendedNamesByCat["카페"]);
             const item = {
                 name: cafe.name,
                 mapQuery: `${cafe.name} ${cafe.gu || sigungu}`,
@@ -1645,6 +1723,38 @@
             renderTimelineCards();
             updateRouteSummary();
             renderCourseOnMap();
+        }
+
+        // Refresh only a single step in the current course and update the map immediately
+        function refreshSingleStep(idx) {
+            const targetStep = currentSteps[idx];
+            if (!targetStep) return;
+
+            const sido = document.getElementById('sido-select').value;
+            const sigungu = document.getElementById('sigungu-select').value;
+            const dong = document.getElementById('dong-select').value;
+            const areaData = generateDynamicCourse(sido, sigungu, dong);
+
+            lastRecommendedNamesByCat[targetStep.catKey] = targetStep.item.name;
+            if (targetStep.catKey === '문화체험') {
+                pinnedSeoulEvent = null;
+            }
+
+            let anchorHint = null;
+            const otherMeta = resolvedSpotMeta.find((m, i) => i !== idx && m && m.lat && m.lng);
+            if (otherMeta) {
+                anchorHint = { lat: otherMeta.lat, lng: otherMeta.lng };
+            }
+
+            const newStep = buildStepForCategory(targetStep.catKey, sido, sigungu, dong, areaData, anchorHint);
+            currentSteps[idx] = newStep;
+            resolvedSpotMeta[idx] = null;
+            routedLegs = [];
+
+            renderTimelineCards();
+            updateRouteSummary();
+            renderCourseOnMap();
+            showToast(`${idx + 1}코스(${targetStep.catKey})를 새로운 장소로 변경했습니다!`);
         }
 
         // Haversine distance + urban walking estimate (Ideas 1 & 10)
@@ -1761,8 +1871,13 @@
                 }
             }
 
+            let runningMin = getStartTimeMinutes();
             currentSteps.forEach((s, idx) => {
                 const meta = resolvedSpotMeta[idx];
+                const stayMins = parseStayMinutes(s.item.time);
+                const stepStartClock = formatClockMinutes(runningMin);
+                const stepEndClock = formatClockMinutes(runningMin + stayMins);
+                runningMin += stayMins;
                 const addrDisplay = (meta && meta.roadAddress)
                     ? (meta.placeName && meta.placeName !== s.item.name ? `${meta.placeName} · ${meta.roadAddress}` : meta.roadAddress)
                     : s.item.address;
@@ -1817,8 +1932,8 @@
                             <span class="text-[11px] sm:text-xs font-bold ${s.color} uppercase tracking-wider">
                                 ${idx + 1}코스 · ${escapeHtml(s.cat)}
                             </span>
-                            <span class="text-[10px] sm:text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-medium">
-                                <i class="fa-regular fa-clock mr-1"></i>${escapeHtml(s.item.time)}
+                            <span class="text-[10px] sm:text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-semibold">
+                                <i class="fa-regular fa-clock mr-1"></i>${stepStartClock}~${stepEndClock} (${escapeHtml(s.item.time)})
                             </span>
                         </div>
 
@@ -1831,13 +1946,17 @@
                             <span id="step-addr-${idx}" class="text-slate-400 truncate max-w-[160px] sm:max-w-[240px]">
                                 <i class="fa-solid fa-location-dot ${addrColorClass} mr-1"></i>${escapeHtml(addrDisplay)}
                             </span>
-                            <div class="flex items-center gap-3 whitespace-nowrap">
+                            <div class="flex items-center gap-2.5 whitespace-nowrap">
+                                <button onclick="refreshSingleStep(${idx})" class="text-amber-600 hover:text-amber-700 font-semibold flex items-center space-x-1 transition" title="이 코스만 다른 장소로 변경">
+                                    <i class="fa-solid fa-rotate text-[10px]"></i>
+                                    <span>변경</span>
+                                </button>
                                 <button onclick="focusStepOnMap(${idx})" class="text-slate-500 hover:text-sage-600 font-medium flex items-center space-x-1 transition" title="지도에서 위치 보기">
                                     <i class="fa-solid fa-location-crosshairs text-[11px]"></i>
                                     <span>지도</span>
                                 </button>
                                 <button onclick="openDetailModal(${idx})" class="text-sage-600 font-semibold hover:text-sage-700 hover:underline flex items-center space-x-1">
-                                    <span>상세보기 & 팁</span>
+                                    <span>상세보기 &amp; 팁</span>
                                     <i class="fa-solid fa-chevron-right text-[10px]"></i>
                                 </button>
                             </div>
@@ -1854,6 +1973,7 @@
                         const m = leg
                             ? { meters: leg.distance, minutes: leg.minutes }
                             : calcWalkMetrics(meta.lat, meta.lng, nextMeta.lat, nextMeta.lng);
+                        runningMin += m.minutes;
                         const fromLabel = meta.placeName || s.item.name;
                         const toLabel = nextMeta.placeName || currentSteps[idx + 1].item.name;
                         const url = buildKakaoBetweenLink(fromLabel, meta.lat, meta.lng, toLabel, nextMeta.lat, nextMeta.lng);
@@ -1877,10 +1997,10 @@
             const stayMins = currentSteps.reduce((acc, s) => acc + parseStayMinutes(s.item.time), 0);
             document.getElementById('summary-stay-time').innerText = formatDuration(stayMins);
 
+            let totalWalkMins = 0;
             const validMeta = resolvedSpotMeta.every(Boolean);
             if (validMeta && resolvedSpotMeta.length > 1) {
                 let totalMeters = 0;
-                let totalWalkMins = 0;
                 const hasRouted = routedLegs.length === resolvedSpotMeta.length - 1 && routedLegs.every(Boolean);
                 for (let i = 0; i < resolvedSpotMeta.length - 1; i++) {
                     if (hasRouted) {
@@ -1898,6 +2018,13 @@
                 document.getElementById('summary-walk-distance').innerText = `${hasRouted ? "실제 도보 " : "도보 약 "}${totalWalkMins}분 (${formatDistance(totalMeters)})`;
             } else {
                 document.getElementById('summary-walk-distance').innerText = kakaoSdkReady ? "계산 중..." : "지도 연동 시 계산";
+            }
+
+            const startMin = getStartTimeMinutes();
+            const finishMin = startMin + stayMins + totalWalkMins;
+            const finishEl = document.getElementById('summary-finish-time');
+            if (finishEl) {
+                finishEl.innerText = `${formatClockMinutes(startMin)} 출발 → ${formatClockMinutes(finishMin)} 종료`;
             }
 
             const stationEl = document.getElementById('summary-stations');
@@ -2025,14 +2152,20 @@
                 return usedCoords.some(c => calcWalkMetrics(c.lat, c.lng, lat, lng).meters < 25);
             };
             const pickUnusedFromList = (list, catKey) => {
+                const prevName = String(lastRecommendedNamesByCat[catKey] || '').trim().toLowerCase();
+                let fallbackCandidate = null;
                 for (const item of list) {
                     const lat = parseFloat(item.y);
                     const lng = parseFloat(item.x);
                     if (isDuplicatePlace(item.place_name, lat, lng)) continue;
                     if (catKey === '혼밥' && /카페|커피|디저트|제과|베이커리|찻집/.test(item.category_name || '')) continue;
+                    if (prevName && String(item.place_name || '').trim().toLowerCase() === prevName) {
+                        if (!fallbackCandidate) fallbackCandidate = item;
+                        continue;
+                    }
                     return item;
                 }
-                return null;
+                return fallbackCandidate;
             };
 
             // Stage 2: Resolve all steps sequentially to prevent duplicates & enforce category separation
@@ -2151,6 +2284,9 @@
                     if (meta.phone) {
                         s.item.tip = `전화: ${meta.phone}. 방문 전 영업시간을 확인해 보세요.`;
                     }
+                }
+                if (s.catKey) {
+                    lastRecommendedNamesByCat[s.catKey] = s.item.name;
                 }
             });
 
